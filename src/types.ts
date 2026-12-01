@@ -45,6 +45,10 @@ export interface TrackDefinition {
   accentTo: string;
   defaultNote: string;
   artStyle: "buko" | "about-you" | "palagi";
+  /** Official YouTube video ID (artist / label channel). Played through the YouTube embed. */
+  youtubeId: string;
+  /** Watch page on YouTube, used for the "Listen on YouTube" link. */
+  sourceUrl: string;
 }
 
 export interface StoredAudioRecord {
@@ -85,6 +89,8 @@ export const PLAYLIST: TrackDefinition[] = [
     accentTo: "#8A6BAE",
     defaultNote: "every line feels like a promise i want to keep for a long, long time.",
     artStyle: "buko",
+    youtubeId: "5bbiaO8MGoM",
+    sourceUrl: "https://www.youtube.com/watch?v=5bbiaO8MGoM",
   },
   {
     id: "about-you",
@@ -94,6 +100,8 @@ export const PLAYLIST: TrackDefinition[] = [
     accentTo: "#7289B8",
     defaultNote: "late-night skies, soft static, and somehow my thoughts always find their way back to you.",
     artStyle: "about-you",
+    youtubeId: "tGv7CUutzqU",
+    sourceUrl: "https://www.youtube.com/watch?v=tGv7CUutzqU",
   },
   {
     id: "palagi",
@@ -103,6 +111,8 @@ export const PLAYLIST: TrackDefinition[] = [
     accentTo: "#C98AA6",
     defaultNote: "still you, in every ordinary morning and every quiet evening. palagi.",
     artStyle: "palagi",
+    youtubeId: "v82VtUUGFqk",
+    sourceUrl: "https://www.youtube.com/watch?v=v82VtUUGFqk",
   },
 ];
 
@@ -167,7 +177,6 @@ export interface NowPlayingSummary {
   title: string;
   artist: string;
   isPlaying: boolean;
-  hasAudio: boolean;
   onTogglePlay: () => void;
   onNext: () => void;
 }

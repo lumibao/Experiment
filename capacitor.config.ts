@@ -15,7 +15,7 @@ const config: CapacitorConfig = {
     preferredContentMode: "mobile",
   },
   plugins: {
-    SplashScreen: { launchShowDuration: 0 },
+    SplashScreen: { launchShowDuration: 1400, launchAutoHide: true, backgroundColor: "#0B0914", androidSplashResourceName: "splash", iosSplashResourceName: "Splash" },
   },
 };
 

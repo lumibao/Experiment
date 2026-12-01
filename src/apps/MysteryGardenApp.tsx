@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ImagePlus, Loader2, RotateCcw, Sparkles, AlertCircle, X } from "lucide-react";
+import { ChevronLeft, Loader2, Sparkles } from "lucide-react";
 import {
   DEFAULT_FLOWER_URL,
   MYSTERY_MAIN_MESSAGE,
   MYSTERY_SECRET_MESSAGE,
 } from "../types";
-import { deleteMysteryFlower, getMysteryFlower, saveMysteryFlower } from "../storage";
 import { PixelHeart, PixelStar, PixelTulip } from "../components/PixelArt";
 import { sound } from "../sound";
 
@@ -24,94 +23,22 @@ const GARDEN_PARTICLES = [
 ];
 
 export function MysteryGardenApp({ onBack }: MysteryGardenAppProps) {
-  const [flowerUrl, setFlowerUrl] = useState<string>(DEFAULT_FLOWER_URL);
-  const [isCustomFlower, setIsCustomFlower] = useState(false);
+  // The flower is the supplied image in public/flower.jpg. There is no upload or paint feature.
+  const flowerUrl = DEFAULT_FLOWER_URL;
   const [loading, setLoading] = useState(true);
-  const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const [secretRevealed, setSecretRevealed] = useState(false);
   const [bloomPulse, setBloomPulse] = useState(0);
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const objectUrlRef = useRef<string | null>(null);
   const secretCardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        setLoading(true);
-        const stored = await getMysteryFlower();
-        if (cancelled) return;
-        if (stored) {
-          const url = URL.createObjectURL(stored.blob);
-          objectUrlRef.current = url;
-          setFlowerUrl(url);
-          setIsCustomFlower(true);
-        } else {
-          setFlowerUrl(DEFAULT_FLOWER_URL);
-          setIsCustomFlower(false);
-        }
-      } catch {
-        setFlowerUrl(DEFAULT_FLOWER_URL);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-      if (objectUrlRef.current) {
-        URL.revokeObjectURL(objectUrlRef.current);
-        objectUrlRef.current = null;
-      }
-    };
-  }, []);
-
-  const handleFlowerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-
-    if (!file.type.startsWith("image/")) {
-      setError("Please select an image file (JPG, PNG, or WEBP) for your flower.");
-      return;
-    }
-
-    setUploading(true);
-    setError(null);
-    try {
-      await saveMysteryFlower(file);
-      if (objectUrlRef.current) {
-        URL.revokeObjectURL(objectUrlRef.current);
-      }
-      const nextUrl = URL.createObjectURL(file);
-      objectUrlRef.current = nextUrl;
-      setFlowerUrl(nextUrl);
-      setIsCustomFlower(true);
-      sound.unlock();
-    } catch {
-      setError("Could not save your flower image locally. Please try a smaller image.");
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  const resetDefaultFlower = async () => {
-    try {
-      await deleteMysteryFlower();
-      if (objectUrlRef.current) {
-        URL.revokeObjectURL(objectUrlRef.current);
-        objectUrlRef.current = null;
-      }
-      setFlowerUrl(DEFAULT_FLOWER_URL);
-      setIsCustomFlower(false);
-      sound.tap();
-    } catch {
-      setError("Could not reset flower image.");
-    }
-  };
+    // The bundled image loads on its own; this just clears the loading state once it's ready.
+    const img = new Image();
+    img.onload = () => setLoading(false);
+    img.onerror = () => setLoading(false);
+    img.src = flowerUrl;
+  }, [flowerUrl]);
 
   const handleFlowerClick = () => {
     sound.flowerBloom();
@@ -132,16 +59,6 @@ export function MysteryGardenApp({ onBack }: MysteryGardenAppProps) {
           "radial-gradient(circle at 50% 24%, rgba(114, 80, 168, 0.36) 0%, rgba(28, 19, 52, 0.92) 48%, #090612 100%)",
       }}
     >
-      {/* Hidden Upload Input */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        onChange={handleFlowerUpload}
-        className="hidden"
-        aria-label="Upload your own flower image"
-      />
-
       {/* Ambient Subtle Pixel Particles & Soft Twilight Lighting */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
         <div
@@ -205,45 +122,9 @@ export function MysteryGardenApp({ onBack }: MysteryGardenAppProps) {
           </p>
         </div>
 
-        <div className="flex items-center gap-1">
-          {isCustomFlower && (
-            <button
-              type="button"
-              onClick={resetDefaultFlower}
-              aria-label="Reset to default purple tulip image"
-              title="Use default tulip"
-              className="grid h-8 w-8 place-items-center rounded-xl bg-white/8 text-[#C6B3D8] transition hover:bg-white/15"
-            >
-              <RotateCcw size={13} />
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={uploading}
-            aria-label="Upload your own flower photo"
-            className="flex items-center gap-1 rounded-xl border border-[#E8B4CB]/35 bg-[#332252]/90 px-2.5 py-1.5 text-[11px] font-semibold text-[#FBF7FE] transition hover:bg-[#462F70] active:scale-95"
-          >
-            {uploading ? (
-              <Loader2 size={12} className="animate-spin text-[#E8B4CB]" />
-            ) : (
-              <ImagePlus size={13} className="text-[#E8B4CB]" />
-            )}
-            <span>Flower</span>
-          </button>
-        </div>
+        <span className="w-[62px]" aria-hidden="true" />
       </header>
 
-      {/* Error Banner */}
-      {error && (
-        <div className="relative z-20 mx-3 mt-2 flex items-center gap-2 rounded-xl border border-[#E8B4CB]/40 bg-[#3B1E38]/90 px-3 py-2 text-[11px] text-[#FCEBF4]">
-          <AlertCircle size={14} className="shrink-0 text-[#E8B4CB]" />
-          <span className="flex-1">{error}</span>
-          <button type="button" onClick={() => setError(null)} aria-label="Dismiss error">
-            <X size={13} />
-          </button>
-        </div>
-      )}
 
       {/* Scrollable Garden Experience */}
       <div className="no-scrollbar relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 pt-4">

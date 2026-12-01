@@ -1,6 +1,6 @@
 /* Pocket Garden service worker.
-   Goal: after the first visit the phone opens offline (lock screen, apps, songs' placeholders,
-   and your letters/photos, which live in the browser's IndexedDB anyway).
+   Goal: after the first visit the phone opens offline (lock screen, apps, songs' cover art,
+   and your letters, which live in the browser's IndexedDB anyway).
    Strategy: network first, fall back to the cache. Only same-origin files and Google Fonts are cached. */
 const CACHE = "pocket-garden-v1";
 
