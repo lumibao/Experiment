@@ -45,9 +45,9 @@ export function MemoriesApp({ onBack, onCountChange }: MemoriesAppProps) {
   const loadMemories = async () => {
     try {
       setLoading(true); setError(null);
-      // 1) Built-in photos from public/photos/photo-*.jpg (if you dropped them there)
+      // 1) Built-in photos from public/assets/images/ (photo-01.jpg … photo-10.jpg)
       const builtinChecks = await Promise.all(SEED_PHOTOS.map(async (s) => {
-        const url = `${import.meta.env.BASE_URL}photos/${s.file}`;
+        const url = `${import.meta.env.BASE_URL}assets/images/${s.file}`;
         const ok = await checkImage(url);
         return ok ? { id: s.id, name: s.file, url, caption: s.caption, date: s.date, createdAt: 0, builtin: true } as MemoryViewItem : null;
       }));
@@ -213,7 +213,7 @@ export function MemoriesApp({ onBack, onCountChange }: MemoriesAppProps) {
               <div className="glass-panel flex flex-col items-center rounded-3xl p-6">
                 <Trophy size={36} className="text-[#F3E6C8]" />
                 <h3 className="font-hand mt-2 text-[26px] leading-tight text-[#FBF7FE]">A competition needs at least two</h3>
-                <p className="mt-2 max-w-[240px] text-[12px] leading-relaxed text-[#C6B3D8]/90">Add your photos first — drop them in <span className="font-vt text-[15px] text-[#E8B4CB]">public/photos/photo-1.jpg … photo-7.jpg</span> or tap Add and pick them from your phone. Then come back and let them battle.</p>
+                <p className="mt-2 max-w-[240px] text-[12px] leading-relaxed text-[#C6B3D8]/90">Add your photos first — drop them in <span className="font-vt text-[15px] text-[#E8B4CB]">public/assets/images/</span> or tap Add and pick them from your phone. Then come back and let them battle.</p>
                 <button type="button" onClick={() => setMode("gallery")} className="mt-4 rounded-2xl bg-[#332252] px-5 py-2.5 text-[12px] font-semibold text-white">Go to Gallery</button>
               </div>
             </div>
@@ -238,8 +238,8 @@ export function MemoriesApp({ onBack, onCountChange }: MemoriesAppProps) {
                     const isWinner = picked === photo.id; const isLoser = picked !== null && picked !== "both" && picked !== photo.id;
                     return (
                       <button key={photo.id} type="button" onClick={() => vote(photo.id)} disabled={!!picked} aria-label={`Vote for photo: ${photo.caption}`} className={`glass-panel group relative w-full overflow-hidden rounded-3xl p-2 text-left transition active:scale-[0.98] ${isWinner ? "border-[#F3E6C8] shadow-[0_0_28px_rgba(243,230,200,0.45)]" : isLoser ? "opacity-45" : "hover:border-[#E8B4CB]/50"}`}>
-                        <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-[#0B0814]">
-                          <img src={photo.url} alt={photo.caption} className="h-full w-full object-cover" />
+                        <div className="relative w-full overflow-hidden rounded-2xl bg-[#0B0814]">
+                          <img src={photo.url} alt={photo.caption} className="block h-auto max-h-[62vh] w-full object-contain" />
                           <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 font-vt text-[14px] text-[#F3E6C8] backdrop-blur">🏆 {w} wins</span>
                           {isWinner && <span className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-[#F3E6C8] text-[#24153B]"><Check size={16} /></span>}
                         </div>
@@ -278,16 +278,16 @@ export function MemoriesApp({ onBack, onCountChange }: MemoriesAppProps) {
             <div className="glass-panel flex flex-col items-center rounded-3xl p-6">
               <div className="relative mb-3 grid h-20 w-20 place-items-center rounded-2xl border border-[#D3C2EE]/25 bg-[#25193F]"><PixelMemoriesIcon size={48} /><span className="absolute -right-2 -top-2"><PixelStar size={14} color="#E8B4CB" /></span></div>
               <h3 className="font-hand text-[26px] leading-tight text-[#FBF7FE]">Our gallery is waiting for us</h3>
-              <p className="mt-2 max-w-[240px] text-[12px] leading-relaxed text-[#C6B3D8]/90">Drop your 7 photos into <span className="font-vt text-[15px] text-[#E8B4CB]">public/photos/photo-1.jpg … photo-7.jpg</span> — or upload them here. Everything saves on this phone.</p>
-              <button type="button" onClick={() => fileInputRef.current?.click()} className="mt-5 flex items-center gap-2 rounded-2xl border border-[#E8B4CB]/45 bg-gradient-to-r from-[#5D418A] to-[#8C64AE] px-5 py-2.5 text-[12px] font-semibold text-white shadow-[0_6px_20px_rgba(140,100,174,0.38)] transition hover:brightness-110 active:scale-95"><ImagePlus size={15} /><span>Upload Your 7 Photos</span></button>
+              <p className="mt-2 max-w-[240px] text-[12px] leading-relaxed text-[#C6B3D8]/90">Drop your photos into <span className="font-vt text-[15px] text-[#E8B4CB]">public/assets/images/</span> — or upload them here. Everything saves on this phone.</p>
+              <button type="button" onClick={() => fileInputRef.current?.click()} className="mt-5 flex items-center gap-2 rounded-2xl border border-[#E8B4CB]/45 bg-gradient-to-r from-[#5D418A] to-[#8C64AE] px-5 py-2.5 text-[12px] font-semibold text-white shadow-[0_6px_20px_rgba(140,100,174,0.38)] transition hover:brightness-110 active:scale-95"><ImagePlus size={15} /><span>Upload Your Photos</span></button>
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3 pb-4">
+          <div className="columns-2 gap-3 pb-4">
             {items.map((photo, idx) => (
-              <button key={photo.id} type="button" onClick={() => openViewer(idx)} aria-label={`View photo: ${photo.caption}`} className="glass-panel group flex flex-col overflow-hidden rounded-2xl p-1.5 text-left transition hover:border-[#E8B4CB]/40 active:scale-[0.97]">
-                <div className="relative aspect-[4/4.2] w-full overflow-hidden rounded-xl bg-[#0B0814]">
-                  <img src={photo.url} alt={photo.caption} loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" />
+              <button key={photo.id} type="button" onClick={() => openViewer(idx)} aria-label={`View photo: ${photo.caption}`} style={{ animationDelay: `${Math.min(idx, 10) * 80}ms` }} className="anim-photo-in glass-panel group mb-3 flex w-full break-inside-avoid flex-col overflow-hidden rounded-2xl p-1.5 text-left transition hover:border-[#E8B4CB]/40 active:scale-[0.97]">
+                <div className="relative w-full overflow-hidden rounded-xl bg-[#0B0814]">
+                  <img src={photo.url} alt={photo.caption} loading="lazy" className="block h-auto w-full transition duration-300 group-hover:scale-[1.03]" />
                   {photo.builtin && <span className="absolute left-1.5 top-1.5 rounded-full bg-black/55 px-1.5 py-0.5 font-vt text-[12px] text-[#F3E6C8] backdrop-blur">kept ♡</span>}
                   {(comp.wins[photo.id] ?? 0) > 0 && <span className="absolute right-1.5 top-1.5 rounded-full bg-[#F3E6C8] px-1.5 py-0.5 font-vt text-[12px] text-[#24153B]">🏆 {comp.wins[photo.id]}</span>}
                 </div>
@@ -324,7 +324,7 @@ export function MemoriesApp({ onBack, onCountChange }: MemoriesAppProps) {
             </div>
           </div>
           <div className="relative flex min-h-0 flex-1 items-center justify-center px-3 py-2">
-            <img src={currentViewerItem.url} alt={currentViewerItem.caption} className="max-h-full max-w-full rounded-2xl border border-white/10 object-contain shadow-[0_12px_38px_rgba(0,0,0,0.65)]" />
+            <img key={currentViewerItem.id} src={currentViewerItem.url} alt={currentViewerItem.caption} className="anim-viewer-zoom max-h-full max-w-full rounded-2xl border border-white/10 object-contain shadow-[0_12px_38px_rgba(0,0,0,0.65)]" />
             {items.length > 1 && (<><button type="button" onClick={() => navigateViewer(-1)} aria-label="Previous photo" className="absolute left-2 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-[#120B21]/75 text-white backdrop-blur-md"><ChevronLeft size={18} /></button><button type="button" onClick={() => navigateViewer(1)} aria-label="Next photo" className="absolute right-2 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-[#120B21]/75 text-white backdrop-blur-md"><ChevronRight size={18} /></button></>)}
           </div>
           <div className="glass-panel shrink-0 rounded-t-3xl border-x-0 border-b-0 px-4 py-3.5">

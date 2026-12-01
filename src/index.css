@@ -324,3 +324,20 @@ input[type="range"].pg-slider::-moz-range-thumb {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ---- Memories photos: entrance + viewer zoom (added with the 10 gallery photos) ---- */
+@keyframes photoIn {
+  from { opacity: 0; transform: translateY(16px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes viewerZoom {
+  from { opacity: 0; transform: scale(0.92); }
+  to   { opacity: 1; transform: scale(1); }
+}
+/* "backwards" fill: hold the start pose during the stagger delay, then hand control back
+   so the tap-to-press scale (active:scale-[0.97]) still works. */
+.anim-photo-in { animation: photoIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.anim-viewer-zoom { animation: viewerZoom 0.35s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .anim-photo-in, .anim-viewer-zoom { animation: none; }
+}

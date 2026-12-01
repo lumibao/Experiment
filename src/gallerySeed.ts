@@ -1,26 +1,35 @@
 /* ============================================================
-   YOUR 7 GALLERY PHOTOS — put the files in public/photos/
-   Name them exactly: photo-1.jpg, photo-2.jpg ... photo-7.jpg
-   They will appear automatically in Memories (no upload needed).
-   Captions below are editable — change them to your words.
+   OUR 10 GALLERY PHOTOS — files live in public/assets/images/
+   photo-01.jpg … photo-10.jpg (the originals, unchanged).
+   They appear automatically in Memories. Captions and dates
+   below are editable: change the text here and rebuild.
+   Dates come from each photo's EXIF / file name; empty = "kept always".
    ============================================================ */
 export interface SeedPhoto {
   id: string;
-  file: string; // in public/photos/
+  file: string; // in public/assets/images/
   caption: string;
-  date: string; // YYYY-MM-DD — edit to the real date
+  date: string; // YYYY-MM-DD, or "" when unknown
   tag: string;
 }
 
+const DEFAULT_CAPTION = "a favorite moment kept here ♡";
+
 export const SEED_PHOTOS: SeedPhoto[] = [
-  { id: "builtin-1", file: "photo-1.jpg", caption: "the quiet one — you asleep on my shoulder, and i didn't want to move", date: "2025-01-01", tag: "soft" },
-  { id: "builtin-2", file: "photo-2.jpg", caption: "thumbs up for us — on our way somewhere together", date: "2025-01-01", tag: "us" },
-  { id: "builtin-3", file: "photo-3.jpg", caption: "serious faces, red booth edition", date: "2025-01-01", tag: "silly" },
-  { id: "builtin-4", file: "photo-4.jpg", caption: "that tilted smile i keep thinking about", date: "2025-01-01", tag: "smile" },
-  { id: "builtin-5", file: "photo-5.jpg", caption: "duck face champion — you win, obviously", date: "2025-01-01", tag: "silly" },
-  { id: "builtin-6", file: "photo-6.jpg", caption: "under the trees at night, just us", date: "2025-01-01", tag: "night" },
-  { id: "builtin-7", file: "photo-7.jpg", caption: "that big smile — my favorite one", date: "2025-01-01", tag: "smile" },
+  { id: "builtin-1", file: "photo-01.jpg", caption: "the quiet one — you asleep on my shoulder, and i didn't want to move", date: "2026-11-27", tag: "soft" },
+  { id: "builtin-2", file: "photo-02.jpg", caption: "thumbs up for us — on our way somewhere together", date: "2026-11-13", tag: "us" },
+  { id: "builtin-3", file: "photo-03.jpg", caption: "under the trees at night, just us", date: "2026-11-01", tag: "night" },
+  { id: "builtin-4", file: "photo-04.jpg", caption: "serious faces, red booth edition", date: "", tag: "silly" },
+  { id: "builtin-5", file: "photo-05.webp", caption: "that tilted smile i keep thinking about", date: "2026-10-14", tag: "smile" },
+  { id: "builtin-6", file: "photo-06.jpg", caption: "that big smile — my favorite one", date: "2026-10-09", tag: "smile" },
+  { id: "builtin-7", file: "photo-07.jpg", caption: DEFAULT_CAPTION, date: "2026-10-03", tag: "" },
+  { id: "builtin-8", file: "photo-08.jpg", caption: DEFAULT_CAPTION, date: "2026-10-03", tag: "" },
+  { id: "builtin-9", file: "photo-09.jpg", caption: DEFAULT_CAPTION, date: "", tag: "" },
+  { id: "builtin-10", file: "photo-10.jpg", caption: DEFAULT_CAPTION, date: "", tag: "" },
 ];
+
+// Captions you wrote earlier that don't clearly match a photo yet. Assign them if you want:
+// "duck face champion — you win, obviously"
 
 export const COMPETITION_KEY = "pocket_garden_competition_v1";
 

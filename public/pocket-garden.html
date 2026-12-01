@@ -143,10 +143,15 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .modebar button.on{background:#332252;border-color:#E8B4CB88;color:#fff}
 .modebar button.gold.on{background:linear-gradient(90deg,#5D418A,#8C64AE);border-color:#F3E6C899;box-shadow:0 6px 20px rgba(140,100,174,.35)}
 .pad{padding:12px}
-.gallery-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.photo-card{position:relative;border-radius:14px;overflow:hidden;background:#0B0814;border:1px solid #ffffff1f;text-align:left;transition:transform .12s,border-color .2s}
+.gallery-grid{column-count:2;column-gap:10px}
+.photo-card{position:relative;display:block;width:100%;margin:0 0 10px;break-inside:avoid;border-radius:14px;overflow:hidden;background:#0B0814;border:1px solid #ffffff1f;text-align:left;transition:transform .12s,border-color .2s;animation:pgPhotoIn .6s cubic-bezier(.2,.8,.2,1) backwards}
+.photo-card:nth-child(3n+2){animation-delay:.08s}.photo-card:nth-child(3n){animation-delay:.16s}
+@media (prefers-reduced-motion:reduce){.photo-card,.viewer-body img{animation:none!important}}
+@keyframes pgPhotoIn{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+.viewer-body img{animation:pgViewerZoom .35s ease-out both}
+@keyframes pgViewerZoom{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
 .photo-card:active{transform:scale(.975)}
-.photo-card img{display:block;width:100%;aspect-ratio:1/1.12;object-fit:cover;background:#171021}
+.photo-card img{display:block;width:100%;height:auto;background:#171021}
 .photo-card .cap{padding:6px 7px 7px}
 .photo-card .cap b{display:block;font-family:Caveat,cursive;font-size:16px;line-height:1.1;color:#FBF7FE;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .photo-card .cap small{font-size:10px;color:#A992D2}
@@ -168,7 +173,7 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .vs-card.winner{border-color:#F3E6C8;box-shadow:0 0 26px rgba(243,230,200,.4)}
 .vs-card.loser{opacity:.45}
 .vs-card .imgwrap{position:relative;border-radius:14px;overflow:hidden;background:#0B0814}
-.vs-card img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+.vs-card img{display:block;width:100%;height:auto;max-height:62vh;object-fit:contain}
 .vs-card .cap{font-family:Caveat,cursive;font-size:19px;line-height:1.15;color:#FBF7FE;padding:6px 5px 2px}
 .vs-card .meta{font-size:10px;color:#A992D2;padding:0 5px 4px}
 .vs-badge{position:absolute;left:50%;top:100%;transform:translate(-50%,-50%);z-index:6;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;
@@ -429,13 +434,16 @@ const CONFIG = {
     ]}
   ],
   seedPhotos: [
-    { file:"photos/photo-1.jpg", caption:"the quiet one — you asleep on my shoulder, and i didn't want to move", date:"2025-01-01" },
-    { file:"photos/photo-2.jpg", caption:"thumbs up for us — on our way somewhere together", date:"2025-01-01" },
-    { file:"photos/photo-3.jpg", caption:"serious faces, red booth edition", date:"2025-01-01" },
-    { file:"photos/photo-4.jpg", caption:"that tilted smile i keep thinking about", date:"2025-01-01" },
-    { file:"photos/photo-5.jpg", caption:"duck face champion — you win, obviously", date:"2025-01-01" },
-    { file:"photos/photo-6.jpg", caption:"under the trees at night, just us", date:"2025-01-01" },
-    { file:"photos/photo-7.jpg", caption:"that big smile — my favorite one", date:"2025-01-01" }
+    { file:"assets/images/photo-01.jpg", caption:"the quiet one — you asleep on my shoulder, and i didn't want to move", date:"2026-11-27" },
+    { file:"assets/images/photo-02.jpg", caption:"thumbs up for us — on our way somewhere together", date:"2026-11-13" },
+    { file:"assets/images/photo-03.jpg", caption:"under the trees at night, just us", date:"2026-11-01" },
+    { file:"assets/images/photo-04.jpg", caption:"serious faces, red booth edition", date:"" },
+    { file:"assets/images/photo-05.webp", caption:"that tilted smile i keep thinking about", date:"2026-10-14" },
+    { file:"assets/images/photo-06.jpg", caption:"that big smile — my favorite one", date:"2026-10-09" },
+    { file:"assets/images/photo-07.jpg", caption:"a favorite moment kept here ♡", date:"2026-10-03" },
+    { file:"assets/images/photo-08.jpg", caption:"a favorite moment kept here ♡", date:"2026-10-03" },
+    { file:"assets/images/photo-09.jpg", caption:"a favorite moment kept here ♡", date:"" },
+    { file:"assets/images/photo-10.jpg", caption:"a favorite moment kept here ♡", date:"" }
   ]
 };
 
@@ -778,9 +786,9 @@ function renderMemories(){
   const error = `<div id="memError" hidden class="font-vt" style="margin:8px 12px 0;padding:7px 10px;border-radius:10px;background:#3B1E38;border:1px solid #E8B4CB66;color:#FCEBF4;font-size:14px"></div>`;
   let body;
   if(S.mode==="competition"){
-    body = S.items.length<2 ? emptyCard("A competition needs at least two","Add your photos first — drop them in <code>photos/photo-1.jpg … photo-7.jpg</code>, or tap Add and pick them from your phone. Then come back and let them battle.","Go to Gallery","mode-gallery") : competitionHTML();
+    body = S.items.length<2 ? emptyCard("A competition needs at least two","Add your photos first — drop them in <code>assets/images/</code>, or tap Add and pick them from your phone. Then come back and let them battle.","Go to Gallery","mode-gallery") : competitionHTML();
   } else {
-    body = S.items.length===0 ? emptyCard("Our gallery is waiting for us","Drop your 7 photos into <code>photos/photo-1.jpg … photo-7.jpg</code> — or upload them here. Everything saves on this phone.","Upload Photos","add") : `
+    body = S.items.length===0 ? emptyCard("Our gallery is waiting for us","Drop your photos into <code>assets/images/</code> — or upload them here. Everything saves on this phone.","Upload Photos","add") : `
       <div class="pad"><div class="gallery-grid">${S.items.map((it,idx)=>`
         <button class="photo-card" data-act="view" data-i="${idx}" aria-label="View photo: ${esc(it.caption)}">
           <img src="${esc(it.url)}" alt="${esc(it.caption)}" loading="lazy"/>
@@ -896,7 +904,7 @@ $("#photoInput").addEventListener("change", e=>{
   if(!files.length) return;
   S.pending = files.map((f,i)=>({
     file:f, preview:URL.createObjectURL(f),
-    caption: files.length>1 ? (CONFIG.seedPhotos[i%CONFIG.seedPhotos.length]||{}).caption||"" : "",
+    caption: "",
     date: new Date().toISOString().slice(0,10)
   }));
   sfx.tap(); renderMemories();
