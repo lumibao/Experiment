@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B0814" />
+  <title>Get Pocket Garden</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+      color: #FBF7FE;
+      background: radial-gradient(circle at 50% 0%, #4A2E70 0%, #1C1334 45%, #0B0814 100%) fixed;
+      min-height: 100dvh;
+      padding: env(safe-area-inset-top) 18px env(safe-area-inset-bottom);
+      -webkit-font-smoothing: antialiased;
+    }
+    main { max-width: 440px; margin: 0 auto; padding: 28px 0 40px; }
+    .hero { text-align: center; }
+    .tulip { width: 84px; height: 84px; image-rendering: pixelated; margin: 0 auto 10px; display: block; filter: drop-shadow(0 8px 18px rgba(169,146,210,.35)); }
+    h1 { font-size: 30px; margin: 4px 0 6px; letter-spacing: .5px; }
+    .tag { margin: 0; color: #E8B4CB; font-size: 15px; }
+    .card {
+      margin-top: 18px; padding: 18px; border-radius: 22px;
+      background: rgba(37,25,63,.62); border: 1px solid rgba(211,194,238,.22);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 14px 36px rgba(4,2,12,.55);
+    }
+    .card.highlight { border-color: rgba(232,180,203,.55); }
+    .card h2 { margin: 0 0 6px; font-size: 19px; }
+    .card p, .card li { color: #DCCFEA; font-size: 14px; line-height: 1.5; }
+    .card ol { padding-left: 20px; margin: 10px 0 0; }
+    .btn {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      margin-top: 14px; padding: 14px 16px; border-radius: 16px; font-weight: 700; font-size: 16px;
+      color: #fff; text-decoration: none; border: 1px solid rgba(232,180,203,.45);
+      background: linear-gradient(90deg, #5D418A, #8C64AE);
+      box-shadow: 0 8px 22px rgba(140,100,174,.4);
+    }
+    .btn:active { transform: scale(.98); }
+    .btn[aria-disabled="true"] { opacity: .5; pointer-events: none; box-shadow: none; }
+    .note { margin-top: 10px; font-size: 12.5px; color: #B9A6D6; }
+    .status { margin-top: 10px; font-size: 13px; color: #F2C6DC; background: rgba(0,0,0,.25); border-radius: 12px; padding: 9px 11px; display: none; }
+    .status.show { display: block; }
+    .divider { margin: 22px 0 0; text-align: center; font-size: 12px; color: #A992D2; }
+    .pixel { font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: 1px; color: #E8B4CB; }
+    @media (prefers-reduced-motion: no-preference) {
+      .tulip { animation: sway 4.5s ease-in-out infinite; transform-origin: 50% 100%; }
+      @keyframes sway { 0%,100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="hero">
+      <!-- Pixel tulip, drawn in the app's own palette -->
+      <svg class="tulip" viewBox="0 0 9 12" role="img" aria-label="Pocket Garden tulip">
+        <g shape-rendering="crispEdges">
+          <rect x="0" y="0" width="2" height="1" fill="#C6A6F2"/><rect x="7" y="0" width="2" height="1" fill="#C6A6F2"/>
+          <rect x="0" y="1" width="3" height="1" fill="#C6A6F2"/><rect x="6" y="1" width="3" height="1" fill="#C6A6F2"/>
+          <rect x="0" y="2" width="9" height="1" fill="#C6A6F2"/>
+          <rect x="0" y="3" width="9" height="1" fill="#C6A6F2"/><rect x="4" y="3" width="1" height="1" fill="#F2C6DC"/>
+          <rect x="0" y="4" width="9" height="1" fill="#C6A6F2"/>
+          <rect x="1" y="5" width="7" height="1" fill="#C6A6F2"/>
+          <rect x="2" y="6" width="5" height="1" fill="#C6A6F2"/>
+          <rect x="3" y="7" width="3" height="1" fill="#C6A6F2"/>
+          <rect x="4" y="8" width="1" height="1" fill="#879477"/>
+          <rect x="2" y="9" width="2" height="1" fill="#9AAE83"/><rect x="4" y="9" width="1" height="1" fill="#879477"/><rect x="5" y="9" width="2" height="1" fill="#9AAE83"/>
+          <rect x="4" y="10" width="1" height="1" fill="#879477"/>
+          <rect x="4" y="11" width="1" height="1" fill="#879477"/>
+        </g>
+      </svg>
+      <h1>Pocket Garden</h1>
+      <p class="tag">a little world i kept for you</p>
+    </section>
+
+    <!-- ANDROID -->
+    <section class="card" id="android-card" aria-labelledby="android-title">
+      <p class="pixel" style="margin:0;font-size:11px">ANDROID</p>
+      <h2 id="android-title">Download the app</h2>
+      <p>Get the Android file (APK) and install it on your phone.</p>
+      <a class="btn" id="apk-btn" href="../downloads/pocket-garden.apk" download="pocket-garden.apk" aria-disabled="true">Download APK</a>
+      <p class="status" id="apk-status" role="status"></p>
+      <ol>
+        <li>Tap <b>Download APK</b> and wait for it to finish.</li>
+        <li>Open the file from your downloads. If Android asks, allow installs from this browser.</li>
+        <li>Tap <b>Install</b>, then open Pocket Garden.</li>
+      </ol>
+      <p class="note">This is a debug-signed build for direct install. Google Play Protect may show a warning for apps installed outside the Play Store.</p>
+    </section>
+
+    <!-- IOS -->
+    <section class="card" id="ios-card" aria-labelledby="ios-title">
+      <p class="pixel" style="margin:0;font-size:11px">IPHONE &amp; IPAD</p>
+      <h2 id="ios-title">Add it to your Home Screen</h2>
+      <p>iPhone and iPad don't install files like Android. Add it from Safari instead, and it opens full screen like an app.</p>
+      <a class="btn" href="../" rel="noopener">Open Pocket Garden</a>
+      <ol>
+        <li>Open <b>Pocket Garden</b> in Safari (the button above).</li>
+        <li>Tap the <b>Share</b> button (square with an arrow).</li>
+        <li>Choose <b>Add to Home Screen</b>, then tap <b>Add</b>.</li>
+      </ol>
+      <p class="note">It keeps working offline after the first visit.</p>
+    </section>
+
+    <p class="divider">made with love ♡</p>
+  </main>
+
+  <script>
+    // Highlight the section for this phone. Both stay visible for everyone.
+    (function () {
+      var ua = navigator.userAgent || "";
+      var isAndroid = /Android/i.test(ua);
+      var isIOS = /iPhone|iPod|iPad/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+      if (isAndroid) document.getElementById("android-card").classList.add("highlight");
+      if (isIOS) document.getElementById("ios-card").classList.add("highlight");
+
+      // The Android button only works once the APK is published. Check the file before enabling it.
+      var btn = document.getElementById("apk-btn");
+      var status = document.getElementById("apk-status");
+      fetch(btn.getAttribute("href"), { method: "HEAD", cache: "no-store" })
+        .then(function (res) {
+          if (res.ok) {
+            btn.removeAttribute("aria-disabled");
+          } else {
+            status.textContent = "The Android file isn't published yet. Check back after the next update.";
+            status.classList.add("show");
+          }
+        })
+        .catch(function () {
+          status.textContent = "Couldn't check the Android file. Check your connection and try again.";
+          status.classList.add("show");
+        });
+    })();
+  </script>
+</body>
+</html>
