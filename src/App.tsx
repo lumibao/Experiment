@@ -10,6 +10,8 @@ import {
 } from "./storage";
 import { sound } from "./sound";
 import { useMusicPlayer } from "./hooks/useMusicPlayer";
+import { detectPlatform, type Platform } from "./platform";
+import { DeviceGate } from "./components/DeviceGate";
 import { Wallpaper } from "./components/Wallpaper";
 import { StatusBar } from "./components/StatusBar";
 import { LockScreen } from "./components/LockScreen";
@@ -20,7 +22,21 @@ import { LettersApp } from "./apps/LettersApp";
 import { MusicApp } from "./apps/MusicApp";
 import { MysteryGardenApp } from "./apps/MysteryGardenApp";
 
+/**
+ * Device gate. Native app shells and iPhone/iPad browsers get the phone.
+ * Android and desktop browsers see a gate instead (APK download on Android).
+ * The gate is device-based only: it is not a security boundary.
+ * It is skipped in `vite dev` so the app can be developed on a computer.
+ */
 export default function App() {
+  const [platform] = useState<Platform>(() => detectPlatform());
+  if (!import.meta.env.DEV && platform !== "native" && platform !== "ios") {
+    return <DeviceGate platform={platform} />;
+  }
+  return <PhoneApp />;
+}
+
+function PhoneApp() {
   const [locked, setLocked] = useState(true);
   const [activeApp, setActiveApp] = useState<AppId>("home");
   const [memoriesCount, setMemoriesCount] = useState(0);
@@ -108,6 +124,8 @@ export default function App() {
   // Keyboard Escape navigates back to Home on desktop
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      // Escape closes an open dialog (photo viewer, Add to Home Screen help) first, not the whole app.
+      if (document.querySelector('[role="dialog"]')) return;
       if (e.key === "Escape" && !locked && activeApp !== "home") {
         setActiveApp("home");
       }
@@ -120,7 +138,6 @@ export default function App() {
     title: music.currentTrack.title,
     artist: music.currentTrack.artist,
     isPlaying: music.isPlaying,
-    hasAudio: Boolean(music.currentMedia.audioUrl),
     onTogglePlay: () => {
       music.togglePlay();
     },
@@ -146,14 +163,6 @@ export default function App() {
           <p className="font-hand mt-1 text-[24px] text-[#C6B3D8]/75">
             a little world i kept for you
           </p>
-          <a
-            href="pocket-garden.html"
-            target="_blank"
-            rel="noreferrer"
-            className="mt-2 inline-block font-vt text-[16px] text-[#E8B4CB]/85 underline decoration-dotted underline-offset-4 transition hover:text-[#F3E6C8]"
-          >
-            one-file HTML edition ↗
-          </a>
         </div>
 
         <span className="anim-twinkle absolute left-[14%] bottom-[18%]">
@@ -166,7 +175,7 @@ export default function App() {
           <PixelStar size={18} color="#E8B4CB" />
         </span>
         <p className="font-vt absolute bottom-8 right-8 text-[17px] text-[#A992D2]/60">
-          everything you upload stays saved in this phone ♡
+          three songs · one little garden ♡
         </p>
       </div>
 

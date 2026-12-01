@@ -5,6 +5,7 @@ import { sound } from "../sound";
 import { HOLD_NOTE, HOME_GREETING, HOME_GREETING_SUB, STAR_NOTE } from "../content";
 import { PixelLettersIcon, PixelMemoriesIcon, PixelMusicIcon, PixelStar, PixelTulip } from "./PixelArt";
 import { DownloadSheet } from "./DownloadSheet";
+import { detectPlatform } from "../platform";
 
 type OpenableApp = Exclude<AppId, "home">;
 
@@ -36,6 +37,8 @@ export function HomeScreen({ onOpenApp, onLockPhone, memoriesCount, secretLetter
   const [bursts, setBursts] = useState<Array<{ id: number; x: number; y: number }>>([]);
   const [spot, setSpot] = useState(0);
   const [showGetApp, setShowGetApp] = useState(false);
+  // The "Add to Home Screen" help is only for iPhone and iPad browsers. The native app never shows it.
+  const [showInstallHelp] = useState(() => detectPlatform() === "ios");
   const toastTimer = useRef<number | null>(null);
   const holdTimer = useRef<number | null>(null);
   const burstId = useRef(0);
@@ -146,19 +149,21 @@ export function HomeScreen({ onOpenApp, onLockPhone, memoriesCount, secretLetter
           ))}
         </nav>
 
-        {/* Get the app: Android APK download, or Add to Home Screen on iPhone */}
-        <div className="mt-5 flex justify-center">
-          <button
-            type="button"
-            onClick={() => {
-              sound.tap();
-              setShowGetApp(true);
-            }}
-            className="glass-panel flex items-center gap-2 rounded-2xl px-4 py-2 text-[12px] font-semibold text-[#FBF7FE] transition hover:border-[#E8B4CB]/40 active:scale-95"
-          >
-            <Download size={14} className="text-[#F3E6C8]" /> Get the app for my phone
-          </button>
-        </div>
+        {/* Add to Home Screen help (iPhone and iPad browsers only) */}
+        {showInstallHelp && (
+          <div className="mt-5 flex justify-center">
+            <button
+              type="button"
+              onClick={() => {
+                sound.tap();
+                setShowGetApp(true);
+              }}
+              className="glass-panel flex items-center gap-2 rounded-2xl px-4 py-2 text-[12px] font-semibold text-[#FBF7FE] transition hover:border-[#E8B4CB]/40 active:scale-95"
+            >
+              <Download size={14} className="text-[#F3E6C8]" /> Add to Home Screen
+            </button>
+          </div>
+        )}
 
         {/* Garden strip: the loose star and the wandering tulip live here */}
         <div className="relative mt-auto h-[112px] w-full shrink-0">
