@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
-import { Lock, Pause, Play, SkipForward } from "lucide-react";
+import { Download, Lock, Pause, Play, SkipForward } from "lucide-react";
 import type { AppId, NowPlayingSummary } from "../types";
 import { sound } from "../sound";
 import { HOLD_NOTE, HOME_GREETING, HOME_GREETING_SUB, STAR_NOTE } from "../content";
 import { PixelLettersIcon, PixelMemoriesIcon, PixelMusicIcon, PixelStar, PixelTulip } from "./PixelArt";
+import { DownloadSheet } from "./DownloadSheet";
 
 type OpenableApp = Exclude<AppId, "home">;
 
@@ -34,6 +35,7 @@ export function HomeScreen({ onOpenApp, onLockPhone, memoriesCount, secretLetter
   const [toast, setToast] = useState<string | null>(null);
   const [bursts, setBursts] = useState<Array<{ id: number; x: number; y: number }>>([]);
   const [spot, setSpot] = useState(0);
+  const [showGetApp, setShowGetApp] = useState(false);
   const toastTimer = useRef<number | null>(null);
   const holdTimer = useRef<number | null>(null);
   const burstId = useRef(0);
@@ -144,6 +146,20 @@ export function HomeScreen({ onOpenApp, onLockPhone, memoriesCount, secretLetter
           ))}
         </nav>
 
+        {/* Get the app: Android APK download, or Add to Home Screen on iPhone */}
+        <div className="mt-5 flex justify-center">
+          <button
+            type="button"
+            onClick={() => {
+              sound.tap();
+              setShowGetApp(true);
+            }}
+            className="glass-panel flex items-center gap-2 rounded-2xl px-4 py-2 text-[12px] font-semibold text-[#FBF7FE] transition hover:border-[#E8B4CB]/40 active:scale-95"
+          >
+            <Download size={14} className="text-[#F3E6C8]" /> Get the app for my phone
+          </button>
+        </div>
+
         {/* Garden strip: the loose star and the wandering tulip live here */}
         <div className="relative mt-auto h-[112px] w-full shrink-0">
           <button
@@ -176,6 +192,8 @@ export function HomeScreen({ onOpenApp, onLockPhone, memoriesCount, secretLetter
           </p>
         </div>
       </div>
+
+      {showGetApp && <DownloadSheet onClose={() => setShowGetApp(false)} />}
 
       {/* Floating tulips from wallpaper taps */}
       {bursts.map((b) => (

@@ -1,0 +1,112 @@
+name: Publish Pocket Garden site
+
+# Builds the single-file web app and publishes it to GitHub Pages.
+# The Android APK is built in its own job and added to the site under /downloads/.
+# If the APK build fails, the website still publishes; the "Get the app" button then says the file isn't ready.
+
+on:
+  push:
+    branches: [main, arena/d34d8f56-experiment]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Build web site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run build
+      - name: Assemble the site
+        run: |
+          touch dist/.nojekyll
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site-web
+          path: dist/
+          retention-days: 7
+
+  apk:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync android
+      - name: Install Android platform and build tools
+        run: |
+          SDKM="$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+      - name: Rename APK
+        run: |
+          mkdir -p apk-out
+          cp android/app/build/outputs/apk/debug/app-debug.apk apk-out/pocket-garden.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: apk-out/pocket-garden.apk
+          retention-days: 7
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: [web, apk]
+    if: ${{ always() && needs.web.result == 'success' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: site-web
+          path: site
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: apk-out
+        continue-on-error: true
+      - name: Add the Android file to the site (if it was built)
+        run: |
+          if [ -f apk-out/pocket-garden.apk ]; then
+            mkdir -p site/downloads
+            cp apk-out/pocket-garden.apk site/downloads/pocket-garden.apk
+            echo "APK added."
+          else
+            echo "No APK this run; the site will show the 'not ready yet' message."
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

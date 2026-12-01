@@ -25,6 +25,8 @@ self.addEventListener("fetch", (event) => {
   const sameOrigin = url.origin === self.location.origin;
   const isFont = url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com";
   if (!sameOrigin && !isFont) return;
+  // The Android APK is a large download: never cache it in the service worker.
+  if (url.pathname.includes("/downloads/")) return;
 
   event.respondWith(
     fetch(req)
