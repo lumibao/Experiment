@@ -1,0 +1,343 @@
+@import "tailwindcss";
+
+:root {
+  --pg-black: #0b0914;
+  --pg-deep: #1a122b;
+  --pg-purple: #2d1f47;
+  --pg-lavender: #a992d2;
+  --pg-lilac: #d3c2ee;
+  --pg-pink: #e8b4cb;
+  --pg-blue: #6e85b7;
+  --pg-cream: #f7f1fa;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: #090710;
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.font-pixel {
+  font-family: "Press Start 2P", monospace;
+}
+
+.font-vt {
+  font-family: "VT323", monospace;
+}
+
+.font-hand {
+  font-family: "Caveat", cursive;
+}
+
+.font-type {
+  font-family: "Special Elite", "Courier New", monospace;
+}
+
+/* Modern Glassmorphism mixed with subtle nostalgic pixel aesthetic */
+.glass-panel {
+  background: rgba(24, 17, 42, 0.56);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(211, 194, 238, 0.18);
+  box-shadow: 0 8px 28px rgba(6, 4, 14, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.glass-soft {
+  background: rgba(34, 24, 58, 0.46);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(232, 180, 203, 0.16);
+}
+
+.glass-icon-tile {
+  background: linear-gradient(145deg, rgba(48, 35, 78, 0.72), rgba(20, 14, 34, 0.78));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1.5px solid rgba(211, 194, 238, 0.28);
+  box-shadow: 0 10px 22px rgba(7, 4, 16, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.pixel-frame {
+  box-shadow:
+    0 0 0 1px rgba(211, 194, 238, 0.22),
+    0 6px 20px rgba(7, 4, 15, 0.5);
+}
+
+.paper-stationery {
+  background-color: #f8f2f9;
+  background-image:
+    radial-gradient(rgba(110, 133, 183, 0.08) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(232, 180, 203, 0.08) 0%, rgba(169, 146, 210, 0.06) 100%);
+  background-size: 12px 12px, 100% 100%;
+}
+
+/* Realistic phone screen sheen */
+.phone-screen-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 45;
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.06) 0%, transparent 26%, transparent 78%, rgba(169, 146, 210, 0.04) 100%);
+}
+
+/* Animations */
+@keyframes twinkle {
+  0%, 100% {
+    opacity: 0.22;
+    transform: scale(0.75);
+  }
+  50% {
+    opacity: 0.98;
+    transform: scale(1.2);
+  }
+}
+.anim-twinkle {
+  animation: twinkle 3.2s ease-in-out infinite;
+}
+
+@keyframes floatParticle {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.9);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.78;
+  }
+  82% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(14px, -74px, 0) scale(1.1);
+    opacity: 0;
+  }
+}
+.anim-particle {
+  animation: floatParticle 7.5s ease-in-out infinite;
+}
+
+@keyframes tapBurst {
+  0% {
+    transform: translate(-50%, -50%) scale(0.5) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -140%) scale(1.15) rotate(18deg);
+    opacity: 0;
+  }
+}
+.anim-burst {
+  animation: tapBurst 1.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes swayGentle {
+  0%, 100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3.5deg);
+  }
+}
+.anim-sway {
+  animation: swayGentle 4s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+
+@keyframes appOpen {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+.anim-app-open {
+  animation: appOpen 0.28s cubic-bezier(0.2, 0.85, 0.3, 1) both;
+}
+
+@keyframes fadeInSoft {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.anim-fade-soft {
+  animation: fadeInSoft 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes secretGlow {
+  0%, 100% {
+    box-shadow:
+      0 0 18px rgba(169, 146, 210, 0.35),
+      0 0 38px rgba(232, 180, 203, 0.2),
+      inset 0 0 16px rgba(211, 194, 238, 0.12);
+  }
+  50% {
+    box-shadow:
+      0 0 28px rgba(169, 146, 210, 0.58),
+      0 0 56px rgba(232, 180, 203, 0.34),
+      inset 0 0 22px rgba(232, 180, 203, 0.18);
+  }
+}
+.anim-secret-glow {
+  animation: secretGlow 3.2s ease-in-out infinite;
+}
+
+@keyframes flowerHalo {
+  0%, 100% {
+    filter: drop-shadow(0 0 18px rgba(169, 146, 210, 0.45)) drop-shadow(0 0 36px rgba(232, 180, 203, 0.22));
+  }
+  50% {
+    filter: drop-shadow(0 0 28px rgba(196, 166, 240, 0.7)) drop-shadow(0 0 52px rgba(232, 180, 203, 0.36));
+  }
+}
+.anim-flower-halo {
+  animation: flowerHalo 3.2s ease-in-out infinite;
+}
+
+@keyframes envelopeFlap {
+  0% {
+    transform: rotateX(0deg);
+  }
+  100% {
+    transform: rotateX(180deg);
+  }
+}
+.anim-flap {
+  animation: envelopeFlap 0.62s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes letterRise {
+  0% {
+    opacity: 0;
+    transform: translateY(34px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.anim-letter-rise {
+  animation: letterRise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes eqPulse {
+  0%, 100% {
+    transform: scaleY(0.25);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+.anim-eq {
+  transform-origin: bottom;
+  animation: eqPulse 0.72s ease-in-out infinite;
+}
+
+@keyframes swipeHint {
+  0%, 100% {
+    transform: translateY(0);
+    opacity: 0.65;
+  }
+  50% {
+    transform: translateY(-5px);
+    opacity: 1;
+  }
+}
+.anim-swipe-hint {
+  animation: swipeHint 2s ease-in-out infinite;
+}
+
+@keyframes spinSlow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.anim-spin-slow {
+  animation: spinSlow 7s linear infinite;
+}
+
+/* Custom sleek audio sliders */
+input[type="range"].pg-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(211, 194, 238, 0.22);
+  outline: none;
+  cursor: pointer;
+}
+input[type="range"].pg-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #e8b4cb;
+  border: 2px solid #1a122b;
+  box-shadow: 0 0 10px rgba(232, 180, 203, 0.65);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+input[type="range"].pg-slider::-webkit-slider-thumb:active {
+  transform: scale(1.2);
+}
+input[type="range"].pg-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #e8b4cb;
+  border: 2px solid #1a122b;
+  box-shadow: 0 0 10px rgba(232, 180, 203, 0.65);
+  cursor: pointer;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ---- Memories photos: entrance + viewer zoom (added with the 10 gallery photos) ---- */
+@keyframes photoIn {
+  from { opacity: 0; transform: translateY(16px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes viewerZoom {
+  from { opacity: 0; transform: scale(0.92); }
+  to   { opacity: 1; transform: scale(1); }
+}
+/* "backwards" fill: hold the start pose during the stagger delay, then hand control back
+   so the tap-to-press scale (active:scale-[0.97]) still works. */
+.anim-photo-in { animation: photoIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.anim-viewer-zoom { animation: viewerZoom 0.35s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .anim-photo-in, .anim-viewer-zoom { animation: none; }
+}
