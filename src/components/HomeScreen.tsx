@@ -5,7 +5,7 @@ import { useNow } from "../hooks/useNow";
 import type { AppId, NowPlayingSummary } from "../types";
 import { sound } from "../sound";
 import { HOLD_NOTE, HOME_GREETING, HOME_GREETING_SUB, STAR_NOTE } from "../content";
-import { PixelCalendarIcon, PixelArcadeIcon, PixelCameraIcon, PixelLettersIcon, PixelMemoriesIcon, PixelMessengerIcon, PixelMusicIcon, PixelStar, PixelTulip } from "./PixelArt";
+import { PixelCalendarIcon, PixelArcadeIcon, PixelCameraIcon, PixelLettersIcon, PixelMemoriesIcon, PixelMusicIcon, PixelStar, PixelTulip, PixelYouTubeIcon } from "./PixelArt";
 import { DownloadSheet } from "./DownloadSheet";
 import { detectPlatform } from "../platform";
 
@@ -22,7 +22,7 @@ interface HomeScreenProps {
 const TILES: Array<{ id: OpenableApp; label: string; sub: string; tilt: string; lift: string }> = [
   { id: "memories", label: "Memories", sub: "the pictures", tilt: "-2deg", lift: "4px" },
   { id: "calendar", label: "Calendar", sub: "our days", tilt: "1.4deg", lift: "2px" },
-  { id: "messenger", label: "Messenger", sub: "a little chat", tilt: "-1deg", lift: "-3px" },
+  { id: "youtube", label: "YouTube", sub: "the little short", tilt: "-1deg", lift: "-3px" },
   { id: "camera", label: "Camera", sub: "pixel photos", tilt: "1.5deg", lift: "3px" },
   { id: "arcade", label: "Arcade", sub: "four little games", tilt: "-1.4deg", lift: "-2px" },
   { id: "adventure", label: "Adventure", sub: "the starbound trip", tilt: "1deg", lift: "4px" },
@@ -138,7 +138,7 @@ export function HomeScreen({ onOpenApp, onLockPhone, memoriesCount, secretLetter
                   {tile.id === "music" && <PixelMusicIcon size={42} />}
                   {tile.id === "mystery" && <PixelTulip size={40} petal="#C6A6F2" highlight="#F2C6DC" />}
                   {tile.id === "calendar" && <PixelCalendarIcon size={42} />}
-                  {tile.id === "messenger" && <PixelMessengerIcon size={42} />}
+                  {tile.id === "youtube" && <PixelYouTubeIcon size={42} />}
                   {tile.id === "camera" && <PixelCameraIcon size={42} />}
                   {tile.id === "arcade" && <PixelArcadeIcon size={42} />}
                   {tile.id === "adventure" && <PixelStar size={40} />}

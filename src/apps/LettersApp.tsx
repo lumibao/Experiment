@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, Lock, Pencil, Check, RotateCcw, Sparkles, Unlock } from "lucide-react";
-import { DEFAULT_LETTERS, LetterEntry, LettersState } from "../types";
+import { ChevronLeft, Lock, RotateCcw, Sparkles, Unlock } from "lucide-react";
+import { LettersState } from "../types";
 import { PixelHeart, PixelLettersIcon, PixelStar } from "../components/PixelArt";
 import { sound } from "../sound";
 
@@ -14,8 +14,7 @@ type ViewMode =
   | { kind: "inbox" }
   | { kind: "unlocking-ritual" }
   | { kind: "envelope-anim"; id: "main" | "secret" }
-  | { kind: "reading"; id: "main" | "secret" }
-  | { kind: "editing"; id: "main" | "secret" };
+  | { kind: "reading"; id: "main" | "secret" };
 
 const STAR_NODES = [
   { id: 0, x: 20, y: 26, label: "first star" },
@@ -28,9 +27,6 @@ export function LettersApp({ onBack, lettersState, onUpdateLetters }: LettersApp
   const [view, setView] = useState<ViewMode>({ kind: "inbox" });
   const [litStars, setLitStars] = useState<number[]>([]);
   const [unlockBurst, setUnlockBurst] = useState(false);
-
-  // Edit draft state
-  const [draft, setDraft] = useState<LetterEntry | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearPendingTimer = () => {
@@ -81,29 +77,6 @@ export function LettersApp({ onBack, lettersState, onUpdateLetters }: LettersApp
     }
   };
 
-  const startEditing = (id: "main" | "secret") => {
-    sound.tap();
-    setDraft({ ...lettersState[id] });
-    setView({ kind: "editing", id });
-  };
-
-  const saveEdit = () => {
-    if (!draft) return;
-    sound.unlock();
-    onUpdateLetters({
-      ...lettersState,
-      [draft.id]: {
-        ...draft,
-        title: draft.title.trim() || DEFAULT_LETTERS[draft.id].title,
-        salutation: draft.salutation.trim() || DEFAULT_LETTERS[draft.id].salutation,
-        body: draft.body.trim() || DEFAULT_LETTERS[draft.id].body,
-        signature: draft.signature.trim() || DEFAULT_LETTERS[draft.id].signature,
-      },
-    });
-    setView({ kind: "reading", id: draft.id });
-    setDraft(null);
-  };
-
   const toggleFontStyle = (id: "main" | "secret") => {
     sound.tap();
     const cur = lettersState[id];
@@ -133,9 +106,6 @@ export function LettersApp({ onBack, lettersState, onUpdateLetters }: LettersApp
             sound.tap();
             if (view.kind === "inbox") {
               onBack();
-            } else if (view.kind === "editing" && draft) {
-              setView({ kind: "reading", id: draft.id });
-              setDraft(null);
             } else {
               setView({ kind: "inbox" });
             }
@@ -150,38 +120,11 @@ export function LettersApp({ onBack, lettersState, onUpdateLetters }: LettersApp
         <div className="text-center">
           <h2 className="font-pixel text-[9px] tracking-wider text-[#FBF7FE]">LETTERS</h2>
           <p className="font-vt text-[14px] leading-none text-[#E8B4CB]">
-            {view.kind === "reading"
-              ? "unfolded for you"
-              : view.kind === "editing"
-              ? "editing note"
-              : "kept in ink"}
+            {view.kind === "reading" ? "unfolded for you" : "kept in ink"}
           </p>
         </div>
 
-        <div className="flex min-w-[58px] justify-end">
-          {view.kind === "reading" && (
-            <button
-              type="button"
-              onClick={() => startEditing(view.id)}
-              aria-label="Edit this letter"
-              className="flex items-center gap-1 rounded-xl border border-[#E8B4CB]/35 bg-[#332252] px-2.5 py-1.5 text-[11px] font-semibold text-[#FBF7FE] transition hover:bg-[#432E6B] active:scale-95"
-            >
-              <Pencil size={12} className="text-[#E8B4CB]" />
-              <span>Edit</span>
-            </button>
-          )}
-          {view.kind === "editing" && (
-            <button
-              type="button"
-              onClick={saveEdit}
-              aria-label="Save letter changes"
-              className="flex items-center gap-1 rounded-xl bg-gradient-to-r from-[#6D4EA1] to-[#B07CB5] px-2.5 py-1.5 text-[11px] font-semibold text-white"
-            >
-              <Check size={13} />
-              <span>Save</span>
-            </button>
-          )}
-        </div>
+        <div className="flex min-w-[58px] justify-end" aria-hidden="true" />
       </header>
 
       {/* Main Content */}
@@ -193,7 +136,7 @@ export function LettersApp({ onBack, lettersState, onUpdateLetters }: LettersApp
                 Words I wanted you to keep forever
               </p>
               <p className="mt-0.5 text-[12px] text-[#C6B3D8]/85">
-                Tap an envelope to unfold it. Everything you edit stays saved on this phone.
+                Tap an envelope to unfold it. Your letters stay right here, on this phone.
               </p>
             </div>
 
@@ -414,7 +357,8 @@ export function LettersApp({ onBack, lettersState, onUpdateLetters }: LettersApp
             </div>
 
             {/* Warm Unfolded Stationery Card */}
-            <article className="paper-stationery relative overflow-hidden rounded-3xl border border-[#D3C2EE]/55 p-5 text-[#251A38] shadow-[0_14px_38px_rgba(8,4,18,0.55)]">
+            <div className="anim-paper-unfold">
+            <article className="anim-paper-breathe paper-stationery relative overflow-hidden rounded-3xl border border-[#D3C2EE]/55 p-5 text-[#251A38]">
               <div className="mb-3 flex items-center justify-between border-b border-[#A992D2]/30 pb-2.5">
                 <span className="font-pixel text-[7px] uppercase tracking-widest text-[#6D4EA1]">
                   {activeLetter.dateLabel}
@@ -422,7 +366,7 @@ export function LettersApp({ onBack, lettersState, onUpdateLetters }: LettersApp
                 <PixelHeart size={13} color="#C9749D" />
               </div>
 
-              <h3 className="font-hand text-[26px] leading-tight text-[#342152]">
+              <h3 className="anim-ink-reveal font-hand text-[26px] leading-tight text-[#342152]" style={{ animationDelay: "0.35s" }}>
                 {activeLetter.title}
               </h3>
 
@@ -433,88 +377,17 @@ export function LettersApp({ onBack, lettersState, onUpdateLetters }: LettersApp
                     : "font-type mt-4 space-y-3 text-[13.5px] leading-[1.78] text-[#2B1F3F]"
                 }
               >
-                <p className="font-semibold text-[#4B3173]">{activeLetter.salutation}</p>
-                <p className="whitespace-pre-line">{activeLetter.body}</p>
-                <p className="pt-3 text-right font-semibold text-[#5C3A85]">
+                <p className="anim-ink-reveal font-semibold text-[#4B3173]" style={{ animationDelay: "0.6s" }}>{activeLetter.salutation}</p>
+                <p className="anim-ink-reveal whitespace-pre-line" style={{ animationDelay: "0.9s" }}>{activeLetter.body}</p>
+                <p className="anim-ink-reveal pt-3 text-right font-semibold text-[#5C3A85]" style={{ animationDelay: "1.5s" }}>
                   {activeLetter.signature}
                 </p>
               </div>
             </article>
-          </div>
-        )}
-
-        {/* Editing Letter View */}
-        {view.kind === "editing" && draft && (
-          <div className="space-y-3 pb-4">
-            <div className="glass-panel space-y-3 rounded-3xl p-4">
-              <div>
-                <label className="mb-1 block text-[10.5px] font-semibold uppercase tracking-wider text-[#C6B3D8]">
-                  Letter Title
-                </label>
-                <input
-                  type="text"
-                  value={draft.title}
-                  onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-                  className="w-full rounded-xl border border-white/15 bg-[#120C21]/90 px-3 py-2 text-[13px] text-white outline-none focus:border-[#E8B4CB]"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-[10.5px] font-semibold uppercase tracking-wider text-[#C6B3D8]">
-                  Opening Greeting
-                </label>
-                <input
-                  type="text"
-                  value={draft.salutation}
-                  onChange={(e) => setDraft({ ...draft, salutation: e.target.value })}
-                  className="w-full rounded-xl border border-white/15 bg-[#120C21]/90 px-3 py-2 text-[13px] text-white outline-none focus:border-[#E8B4CB]"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-[10.5px] font-semibold uppercase tracking-wider text-[#C6B3D8]">
-                  Your Message
-                </label>
-                <textarea
-                  rows={9}
-                  value={draft.body}
-                  onChange={(e) => setDraft({ ...draft, body: e.target.value })}
-                  className="w-full resize-none rounded-xl border border-white/15 bg-[#120C21]/90 px-3 py-2.5 text-[13px] leading-relaxed text-white outline-none focus:border-[#E8B4CB]"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-[10.5px] font-semibold uppercase tracking-wider text-[#C6B3D8]">
-                  Closing Signature
-                </label>
-                <input
-                  type="text"
-                  value={draft.signature}
-                  onChange={(e) => setDraft({ ...draft, signature: e.target.value })}
-                  className="w-full rounded-xl border border-white/15 bg-[#120C21]/90 px-3 py-2 text-[13px] text-white outline-none focus:border-[#E8B4CB]"
-                />
-              </div>
-
-              <div className="flex gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setDraft({ ...DEFAULT_LETTERS[draft.id] })}
-                  className="rounded-xl border border-white/15 px-3 py-2 text-[11.5px] text-[#C6B3D8] hover:bg-white/10"
-                >
-                  Reset Default
-                </button>
-                <button
-                  type="button"
-                  onClick={saveEdit}
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#6B4B9E] to-[#B07CB5] py-2 text-[12px] font-semibold text-white"
-                >
-                  <Check size={14} />
-                  <span>Save Letter Locally</span>
-                </button>
-              </div>
             </div>
           </div>
         )}
+
       </div>
     </div>
   );

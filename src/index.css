@@ -415,3 +415,28 @@ input[type="range"].pg-slider::-moz-range-thumb {
 @media (prefers-reduced-motion: reduce) {
   .anim-typing-dot { animation: none; opacity: 0.8; }
 }
+
+/* Letters: the stationery unfolds like paper, lines are written in, and the sheet breathes gently. */
+@keyframes paperUnfold {
+  0% { opacity: 0; transform: perspective(900px) rotateX(-78deg) translateY(-14px); filter: brightness(0.75); }
+  55% { opacity: 1; transform: perspective(900px) rotateX(9deg); filter: brightness(1); }
+  78% { transform: perspective(900px) rotateX(-2.5deg); }
+  100% { opacity: 1; transform: perspective(900px) rotateX(0deg); filter: none; }
+}
+.anim-paper-unfold { transform-origin: top center; animation: paperUnfold 0.95s cubic-bezier(0.2, 0.8, 0.25, 1) both; }
+
+@keyframes inkReveal {
+  0% { opacity: 0; clip-path: inset(0 100% 0 0); transform: translateY(4px); }
+  100% { opacity: 1; clip-path: inset(0 0 0 0); transform: translateY(0); }
+}
+.anim-ink-reveal { animation: inkReveal 0.9s ease-out both; }
+
+@keyframes paperBreathe {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-3px) rotate(-0.25deg); }
+}
+.anim-paper-breathe { animation: paperBreathe 6s ease-in-out 1.2s infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-paper-unfold, .anim-ink-reveal, .anim-paper-breathe { animation: none; }
+}

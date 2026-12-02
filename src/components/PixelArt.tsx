@@ -339,28 +339,27 @@ export function PixelCalendarIcon({ size = 44 }: { size?: number }) {
   );
 }
 
-/** Pixel speech bubble for the Messenger tile. */
-export function PixelMessengerIcon({ size = 42 }: { size?: number }) {
+/** Pixel play button in YouTube red for the YouTube tile. */
+export function PixelYouTubeIcon({ size = 42 }: { size?: number }) {
   return (
     <PixelSprite
       size={size}
-      label="Messenger"
-      palette={{ B: "#E8B4CB", W: "#FBF7FE", D: "#5D418A", G: "#F3E6C8" }}
+      label="YouTube"
+      palette={{ R: "#E62117", W: "#FFFFFF" }}
       rows={[
-        "..BBBBBBBBBBBB..",
-        ".BBBBBBBBBBBBBB.",
-        "BBBBBBBBBBBBBBBB",
-        "BBWWWWBBWWWWBBBB",
-        "BBWDDWBBWDDWBBBB",
-        "BBWWWWBBWWWWBBBB",
-        "BBBBBBBBBBBBBBBB",
-        "BBBBBBGGGGBBBBBB",
-        "BBBBBBBBBBBBBBBB",
-        ".BBBBBBBBBBBBBB.",
-        "..BBBBBBBBBBBB..",
-        "..BBBBBBBBB.....",
-        "..BBBB..........",
-        "..BB............",
+        "................",
+        ".RRRRRRRRRRRRRR.",
+        "RRRRRRRRRRRRRRRR",
+        "RRRRRRRRRRRRRRRR",
+        "RRRRRRWRRRRRRRRR",
+        "RRRRRRWWWRRRRRRR",
+        "RRRRRRWWWWWRRRRR",
+        "RRRRRRWWWWWRRRRR",
+        "RRRRRRWWWRRRRRRR",
+        "RRRRRRWRRRRRRRRR",
+        "RRRRRRRRRRRRRRRR",
+        ".RRRRRRRRRRRRRR.",
+        "................",
       ]}
     />
   );
