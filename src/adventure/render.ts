@@ -1,5 +1,6 @@
 import { chapterOf, companionTile, eventAt, openKey, type Game } from "./engine";
 import { fx } from "../arcade/fx";
+import { prefersReducedMotion } from "../motion";
 import { MAP_H, MAP_W, TOTAL_SHARDS, VIEW_TILES_H, VIEW_TILES_W, CHAPTERS } from "./world";
 
 /** Logical canvas size: 20 x 11 tiles of 16 px each. */
@@ -247,7 +248,7 @@ export function drawAdventure(g: CanvasRenderingContext2D, game: Game) {
   const camY = Math.round(Math.max(0, Math.min(maxY, hy + TILE / 2 - VIEW_H / 2)));
 
   // Fireflies drift through the view. They are particles, so they stay in world space.
-  if (game.time > nextFirefly) {
+  if (game.time > nextFirefly && !prefersReducedMotion()) {
     nextFirefly = game.time + 0.45;
     fx.burst(camX + Math.random() * VIEW_W, camY + Math.random() * VIEW_H, ch.dark ? "#E8B4CB" : "#F3E6C8", 1, { speed: 10, life: 2.6, size: 1, gravity: -4 });
   }
