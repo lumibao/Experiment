@@ -1,4 +1,4 @@
-export type AppId = "home" | "memories" | "letters" | "music" | "mystery" | "calendar" | "messenger" | "camera" | "arcade" | "adventure";
+export type AppId = "home" | "memories" | "letters" | "music" | "mystery" | "calendar" | "youtube" | "camera" | "arcade" | "adventure";
 
 /** An imported photo or video in the Gallery (stored in IndexedDB). */
 export interface GalleryMediaRecord {

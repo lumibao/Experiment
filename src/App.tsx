@@ -22,7 +22,7 @@ import { LettersApp } from "./apps/LettersApp";
 import { MusicApp } from "./apps/MusicApp";
 import { MysteryGardenApp } from "./apps/MysteryGardenApp";
 import { CalendarApp } from "./calendar/CalendarApp";
-import { MessengerApp } from "./messenger/MessengerApp";
+import { YouTubeApp } from "./youtube/YouTubeApp";
 import { PixelCameraApp } from "./camera/PixelCameraApp";
 import { PixelArcadeApp } from "./arcade/ArcadeApp";
 import { AdventureApp } from "./adventure/AdventureApp";
@@ -293,8 +293,8 @@ function PhoneApp() {
                 />
               ) : activeApp === "calendar" ? (
                 <CalendarApp onBack={() => setActiveApp("home")} />
-              ) : activeApp === "messenger" ? (
-                <MessengerApp onBack={() => setActiveApp("home")} />
+              ) : activeApp === "youtube" ? (
+                <YouTubeApp onBack={() => setActiveApp("home")} />
               ) : activeApp === "arcade" ? (
                 <PixelArcadeApp onBack={() => setActiveApp("home")} />
               ) : activeApp === "adventure" ? (

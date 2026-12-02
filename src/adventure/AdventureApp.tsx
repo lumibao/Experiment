@@ -23,16 +23,14 @@ const KEY_DIRS: Record<string, Dir> = {
   KeyD: "right",
 };
 
-const isLandscape = () => (typeof window === "undefined" ? true : window.innerWidth >= window.innerHeight);
 
 /**
- * Hatsuki & the Starbound Expedition. D-pad only, landscape.
+ * Hatsuki & the Starbound Expedition. D-pad only, portrait.
  * Progress saves at checkpoints and when the player presses Save.
  */
 export function AdventureApp({ onBack }: AdventureAppProps) {
   const [screen, setScreen] = useState<Screen>("title");
   const [save, setSave] = useState<AdventureSave | null>(() => loadAdventure());
-  const [landscape, setLandscape] = useState(isLandscape);
   const [paused, setPaused] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
   const [showHelp, setShowHelp] = useState(false);
@@ -42,9 +40,7 @@ export function AdventureApp({ onBack }: AdventureAppProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const heldRef = useRef<Dir | null>(null);
   const pausedRef = useRef(false);
-  const landscapeRef = useRef(landscape);
   pausedRef.current = paused;
-  landscapeRef.current = landscape;
 
   // Size the game view to fit its own stage, not the viewport, so it works inside any phone frame.
   const stageRef = useRef<HTMLDivElement>(null);
@@ -60,18 +56,6 @@ export function AdventureApp({ onBack }: AdventureAppProps) {
     ro.observe(el);
     return () => ro.disconnect();
   }, [screen]);
-
-  // Track orientation so the game only runs sideways.
-  useEffect(() => {
-    const on = () => setLandscape(isLandscape());
-    window.addEventListener("resize", on);
-    window.addEventListener("orientationchange", on);
-    on();
-    return () => {
-      window.removeEventListener("resize", on);
-      window.removeEventListener("orientationchange", on);
-    };
-  }, []);
 
   /** Write the save file. Only the adventure key is touched. */
   const persist = (game: Game, completed = false) => {
@@ -115,7 +99,7 @@ export function AdventureApp({ onBack }: AdventureAppProps) {
       const dt = Math.min(1 / 30, (now - last) / 1000);
       last = now;
       const game = gameRef.current;
-      if (game && !pausedRef.current && landscapeRef.current) {
+      if (game && !pausedRef.current) {
         update(game, dt);
         const held = heldRef.current;
         if (held && game.cooldown <= 0 && !game.dialogue && !game.ending) {
@@ -214,24 +198,7 @@ export function AdventureApp({ onBack }: AdventureAppProps) {
     setScreen("title");
   };
 
-  // Portrait: ask for a sideways phone. The game does not run until then.
-  if (!landscape) {
-    return (
-      <div className="anim-app-open relative flex h-full min-h-0 flex-col items-center justify-center gap-4 bg-gradient-to-b from-[#150E26] via-[#1A1232] to-[#0B0814] p-6 text-center">
-        <div className="grid h-16 w-10 place-items-center rounded-[10px] border-2 border-[#D3C2EE]/60 text-[#D3C2EE]" aria-hidden="true">
-          <span className="block h-6 w-4 rounded-sm border border-[#D3C2EE]/60" />
-        </div>
-        <h2 className="font-pixel text-[9px] leading-relaxed text-[#F3E6C8]">TURN YOUR PHONE SIDEWAYS</h2>
-        <p className="max-w-[280px] text-[12.5px] leading-relaxed text-[#D3C2EE]">
-          The expedition is played in landscape. It will pick up right where you left it.
-        </p>
-        <button type="button" onClick={onBack} className="rounded-2xl border border-white/15 bg-white/5 px-5 py-2.5 text-[13px] font-semibold text-[#FBF7FE] transition active:scale-95">
-          Back to Home
-        </button>
-      </div>
-    );
-  }
-
+  // Title and save-file screens.
   if (screen === "title") {
     const saveChapter = save ? CHAPTERS[save.current.chapter] : null;
     return (
@@ -328,7 +295,7 @@ export function AdventureApp({ onBack }: AdventureAppProps) {
     );
   }
 
-  // Play screen. The view fills the stage; controls overlay its corners, so it works in a short landscape frame.
+  // Play screen (portrait): the view fills the width; the D-pad and Save/Menu sit in a row beneath it.
   const game = gameRef.current;
   if (!game) return null;
   const chapter = chapterOf(game);
@@ -356,7 +323,7 @@ export function AdventureApp({ onBack }: AdventureAppProps) {
       onPointerCancel={release(dir)}
       onLostPointerCapture={release(dir)}
       onContextMenu={(e) => e.preventDefault()}
-      className="grid h-[34px] w-[34px] touch-none select-none place-items-center rounded-xl border border-white/20 bg-[#08060F]/60 text-[#FBF7FE] transition active:scale-95 active:bg-[#6E55A0]/70"
+      className="grid h-[48px] w-[48px] touch-none select-none place-items-center rounded-xl border border-white/20 bg-[#08060F]/60 text-[#FBF7FE] transition active:scale-95 active:bg-[#6E55A0]/70"
     >
       {icon}
     </button>
@@ -364,7 +331,7 @@ export function AdventureApp({ onBack }: AdventureAppProps) {
 
   return (
     <div className="anim-app-open relative flex h-full min-h-0 flex-col overflow-hidden bg-[#08060F]">
-      <div className="flex min-h-0 flex-1 items-stretch gap-2 px-2 py-1.5">
+      <div className="flex min-h-0 flex-1 flex-col gap-2 px-3 py-2">
         <div ref={stageRef} className="flex min-h-0 min-w-0 flex-1 items-center justify-center">
           <div className="relative" style={{ width: fit.w, height: fit.h }}>
             <canvas
@@ -377,46 +344,6 @@ export function AdventureApp({ onBack }: AdventureAppProps) {
               style={{ imageRendering: "pixelated" }}
             />
 
-          <div className={`absolute bottom-2 left-2 z-10 rounded-2xl bg-[#08060F]/45 p-1 ${interactive ? "" : "invisible"}`} aria-hidden={!interactive}>
-            {/* D-pad: the only movement control. Sits beside the view, never over it. */}
-            <div className="grid grid-cols-3 grid-rows-3 gap-1" role="group" aria-label="D-pad">
-              <span />
-              {dpadBtn("up", <ChevronUp size={18} />, "up")}
-              <span />
-              {dpadBtn("left", <ChevronLeft size={18} />, "left")}
-              <span />
-              {dpadBtn("right", <ChevronRight size={18} />, "right")}
-              <span />
-              {dpadBtn("down", <ChevronDown size={18} />, "down")}
-              <span />
-            </div>
-          </div>
-          <div className={`absolute bottom-2 right-2 z-10 flex flex-col items-end gap-1.5 ${interactive ? "" : "invisible"}`} aria-hidden={!interactive}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      sound.tap();
-                      if (persist(game)) {
-                        game.toast = { text: "Game saved.", t: 2 };
-                        game.dirty = true;
-                        redraw();
-                      }
-                    }}
-                    className="flex h-8 items-center gap-1 rounded-lg border border-white/20 bg-[#08060F]/60 px-2.5 text-[11px] font-semibold text-[#FBF7FE] transition active:scale-95"
-                  >
-                    <Save size={12} /> Save
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      sound.tap();
-                      setPaused(true);
-                    }}
-                    className="h-8 rounded-lg border border-white/20 bg-[#08060F]/60 px-2.5 text-[11px] font-semibold text-[#FBF7FE] transition active:scale-95"
-                  >
-                    Menu
-                  </button>
-          </div>
             {game.dialogue && !game.ending && !paused && (
               <div
                 role="dialog"
@@ -495,6 +422,46 @@ export function AdventureApp({ onBack }: AdventureAppProps) {
                 </div>
               </div>
             )}
+          </div>
+        </div>
+        <div className={`flex shrink-0 items-center justify-between gap-3 pb-[max(2px,env(safe-area-inset-bottom))] ${interactive ? "" : "invisible"}`} aria-hidden={!interactive}>
+          {/* D-pad: the only movement control. */}
+          <div className="grid grid-cols-3 grid-rows-3 gap-1.5" role="group" aria-label="D-pad">
+            <span />
+            {dpadBtn("up", <ChevronUp size={20} />, "up")}
+            <span />
+            {dpadBtn("left", <ChevronLeft size={20} />, "left")}
+            <span />
+            {dpadBtn("right", <ChevronRight size={20} />, "right")}
+            <span />
+            {dpadBtn("down", <ChevronDown size={20} />, "down")}
+            <span />
+          </div>
+          <div className="flex flex-col items-end gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                sound.tap();
+                if (persist(game)) {
+                  game.toast = { text: "Game saved.", t: 2 };
+                  game.dirty = true;
+                  redraw();
+                }
+              }}
+              className="flex h-10 items-center gap-1.5 rounded-xl border border-white/20 bg-[#08060F]/60 px-4 text-[12.5px] font-semibold text-[#FBF7FE] transition active:scale-95"
+            >
+              <Save size={14} /> Save
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                sound.tap();
+                setPaused(true);
+              }}
+              className="h-10 rounded-xl border border-white/20 bg-[#08060F]/60 px-4 text-[12.5px] font-semibold text-[#FBF7FE] transition active:scale-95"
+            >
+              Menu
+            </button>
           </div>
         </div>
       </div>
