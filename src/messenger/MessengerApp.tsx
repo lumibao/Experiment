@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, Send } from "lucide-react";
 import { PixelSprite } from "../components/PixelArt";
 import { sound } from "../sound";
@@ -159,13 +159,6 @@ export function MessengerApp({ onBack }: MessengerAppProps) {
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [state.messages.length, typing]);
 
-  const lastHatsukiReply = useMemo(() => {
-    for (let i = state.messages.length - 1; i >= 0; i--) {
-      if (state.messages[i].from === "hatsuki") return state.messages[i].text;
-    }
-    return null;
-  }, [state.messages]);
-
   const send = (raw: string) => {
     const text = raw.trim();
     if (!text || state.offline || typing) return;
@@ -178,16 +171,28 @@ export function MessengerApp({ onBack }: MessengerAppProps) {
     }));
     setDraft("");
     setTyping(true);
-    const delay = 900 + Math.random() * 800;
-    const t = window.setTimeout(() => {
-      const reply = replyTo(text, lastHatsukiReply);
-      setTyping(false);
-      update((s) => {
-        const id = s.nextId;
-        return { ...s, nextId: id + 1, messages: [...s.messages, { id, from: "hatsuki", text: reply, at: Date.now() }] };
-      });
-    }, delay);
-    timers.current.push(t);
+
+    // Read the chat so far (plus this message) so the reply can follow the conversation.
+    const history = state.messages
+      .filter((m) => m.from !== "divider")
+      .slice(-12)
+      .map((m) => ({ from: m.from as "me" | "hatsuki", text: m.text }));
+    const bubbles = replyTo(history, text);
+
+    // Each bubble appears after a short "typing" beat, like a person texting.
+    let at = 900 + Math.random() * 700;
+    bubbles.forEach((bubble, i) => {
+      const last = i === bubbles.length - 1;
+      const t = window.setTimeout(() => {
+        update((s) => {
+          const id = s.nextId;
+          return { ...s, nextId: id + 1, messages: [...s.messages, { id, from: "hatsuki", text: bubble, at: Date.now() }] };
+        });
+        setTyping(!last);
+      }, at);
+      timers.current.push(t);
+      at += 800 + Math.random() * 600;
+    });
   };
 
   const startNewConversation = () => {

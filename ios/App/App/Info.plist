@@ -8,6 +8,8 @@
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Pocket Garden uses the camera to take pixel-art photos. Photos stay on your phone.</string>
 	<key>CFBundleDisplayName</key>
         <string>Pocket Garden</string>
 	<key>CFBundleExecutable</key>

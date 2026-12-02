@@ -365,3 +365,57 @@ export function PixelMessengerIcon({ size = 42 }: { size?: number }) {
     />
   );
 }
+
+/** Pixel camera body with a lens and a flash. */
+export function PixelCameraIcon({ size = 42 }: { size?: number }) {
+  return (
+    <PixelSprite
+      size={size}
+      label="Camera"
+      palette={{ B: "#5D418A", L: "#A992D2", G: "#D3C2EE", W: "#FBF7FE", Y: "#F3E6C8", K: "#24153B" }}
+      rows={[
+        "....YY..........",
+        "..BBBBBBBBBBBB..",
+        ".BBBBBBBBBBBBBB.",
+        "BBBBBBBBBBBBBBBB",
+        "BBLLLLBBBBLLLLBB",
+        "BBLKKLBBBBLKKLBB",
+        "BBLLLLBBBBLLLLBB",
+        "BBBBBBBBBBBBBBBB",
+        "BBBBBBLLLLBBBBBB",
+        "BBBBBLGGGGLBBBBB",
+        "BBBBBLGWWGLBBBBB",
+        "BBBBBLGGGGLBBBBB",
+        "BBBBBBLLLLBBBBBB",
+        "BBBBBBBBBBBBBBBB",
+      ]}
+    />
+  );
+}
+
+/** Arcade cabinet with a screen, joystick, and buttons. */
+export function PixelArcadeIcon({ size = 42 }: { size?: number }) {
+  return (
+    <PixelSprite
+      size={size}
+      label="Arcade"
+      palette={{ B: "#5D418A", L: "#A992D2", S: "#7FD1C7", K: "#24153B", R: "#E8B4CB", Y: "#F3E6C8" }}
+      rows={[
+        "...BBBBBBBBBBBB...",
+        "..BBBBBBBBBBBBBB..",
+        "..BLLLLLLLLLLLLB..",
+        "..BLSSSSSSSSSSLB..",
+        "..BLSSSSSSSSSSLB..",
+        "..BLSSSSSSSSSSLB..",
+        "..BLSSSSSSSSSSLB..",
+        "..BLLLLLLLLLLLLB..",
+        "..BBBBBBBBBBBBBB..",
+        "..BBBBBBBBBBBBBB..",
+        "..BBKKBBBBBBRRBB..",
+        "..BBKKBBBBBBYYBB..",
+        "..BBBBBBBBBBBBBB..",
+        "..BBBBBBBBBBBBBB..",
+      ]}
+    />
+  );
+}

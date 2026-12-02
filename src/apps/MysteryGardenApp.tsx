@@ -310,10 +310,10 @@ export function MysteryGardenApp({ onBack }: MysteryGardenAppProps) {
     sceneRef.current = scene;
 
     const resize = () => {
-      const rect = container.getBoundingClientRect();
+      // Layout size, not the transformed rect: the app's open animation scales the phone briefly.
       const dpr = Math.min(window.devicePixelRatio || 1, low ? 1.25 : 2);
-      scene.w = Math.max(1, Math.round(rect.width));
-      scene.h = Math.max(1, Math.round(rect.height));
+      scene.w = Math.max(1, Math.round(container.clientWidth));
+      scene.h = Math.max(1, Math.round(container.clientHeight));
       scene.dpr = dpr;
       canvas.width = Math.round(scene.w * dpr);
       canvas.height = Math.round(scene.h * dpr);
@@ -795,9 +795,12 @@ export function MysteryGardenApp({ onBack }: MysteryGardenAppProps) {
 
     // Hit-test a tap: the special flower first, then the nearest tulip head.
     const onPointer = (e: PointerEvent) => {
+      // Map the pointer into scene pixels, correcting for any transform on the way.
       const rect = canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
+      const kx = rect.width > 0 ? scene.w / rect.width : 1;
+      const ky = rect.height > 0 ? scene.h / rect.height : 1;
+      const x = (e.clientX - rect.left) * kx;
+      const y = (e.clientY - rect.top) * ky;
       const lay = layout(scene.w, scene.h);
       const c = lay.card;
       if (x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h) {
@@ -914,7 +917,7 @@ export function MysteryGardenApp({ onBack }: MysteryGardenAppProps) {
           ref={canvasRef}
           role="img"
           aria-label="A living garden under the sky. Tap a flower to bloom it."
-          className="absolute inset-0 block touch-manipulation select-none"
+          className="absolute left-0 top-0 block h-full w-full touch-manipulation select-none"
         />
 
         {/* Keyboard and screen-reader access to the flowers */}
