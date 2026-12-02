@@ -34,6 +34,8 @@ interface BurstOpts {
   star?: boolean;
 }
 
+const MAX_PARTICLES = 420;
+
 class Fx {
   private particles: Particle[] = [];
   private popups: Popup[] = [];
@@ -49,6 +51,9 @@ class Fx {
   /** Scatter a burst of pixel squares (or sparkle stars) from a point. */
   burst(x: number, y: number, color: string, count = 10, opts: BurstOpts = {}) {
     const speed = opts.speed ?? 70;
+    // Keep the particle pool bounded on low-end phones: drop the oldest first.
+    const overflow = this.particles.length + count - MAX_PARTICLES;
+    if (overflow > 0) this.particles.splice(0, overflow);
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2;
       const v = speed * (0.4 + Math.random() * 0.8);

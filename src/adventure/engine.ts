@@ -60,7 +60,7 @@ export interface Game {
 
 export type Effect =
   | { type: "save" }
-  | { type: "shard" }
+  | { type: "shard"; x?: number; y?: number }
   | { type: "chapter" }
   | { type: "splash" }
   | { type: "ending" }
@@ -297,7 +297,7 @@ function onArrive(g: Game, ch: Chapter, c: string, ev: EventDef | undefined, eff
         g.collected.add(id);
         g.shards += 1;
         toast(g, `Star shard ${g.shards}/${TOTAL_SHARDS}`);
-        effects.push({ type: "shard" });
+        effects.push({ type: "shard", x: ev?.x, y: ev?.y });
       }
       break;
     case "key":
@@ -305,7 +305,7 @@ function onArrive(g: Game, ch: Chapter, c: string, ev: EventDef | undefined, eff
         g.collected.add(id);
         g.keys += 1;
         toast(g, `Lantern piece found (${g.keys}/2)`);
-        effects.push({ type: "shard" });
+        effects.push({ type: "shard", x: ev?.x, y: ev?.y });
       }
       break;
     case "checkpoint":
@@ -333,7 +333,7 @@ function handlePlate(g: Game, ch: Chapter, ev: EventDef, effects: Effect[]) {
         }
       }
       openDialogue(g, "Hatsuki", ["The bridge rises! The mural was right.", "Next time, {name}, I read the mural out loud first."]);
-      effects.push({ type: "shard" });
+      effects.push({ type: "shard", x: ev?.x, y: ev?.y });
       effects.push({ type: "save" });
     } else {
       toast(g, `Plate ${g.plateSeq} of 3.`);

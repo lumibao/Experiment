@@ -1,4 +1,5 @@
 import { chapterOf, companionTile, eventAt, openKey, type Game } from "./engine";
+import { fx } from "../arcade/fx";
 import { MAP_H, MAP_W, TOTAL_SHARDS, VIEW_TILES_H, VIEW_TILES_W, CHAPTERS } from "./world";
 
 /** Logical canvas size: 20 x 11 tiles of 16 px each. */
@@ -228,6 +229,8 @@ function drawEvent(g: CanvasRenderingContext2D, speaker: string | undefined, kin
 }
 
 /** Draw one frame of the expedition into a VIEW_W x VIEW_H canvas. */
+let nextFirefly = 0;
+
 export function drawAdventure(g: CanvasRenderingContext2D, game: Game) {
   const ch = chapterOf(game);
   const ci = game.chapter;
@@ -242,6 +245,12 @@ export function drawAdventure(g: CanvasRenderingContext2D, game: Game) {
   const maxY = MAP_H * TILE - VIEW_H;
   const camX = Math.round(Math.max(0, Math.min(maxX, hx + TILE / 2 - VIEW_W / 2)));
   const camY = Math.round(Math.max(0, Math.min(maxY, hy + TILE / 2 - VIEW_H / 2)));
+
+  // Fireflies drift through the view. They are particles, so they stay in world space.
+  if (game.time > nextFirefly) {
+    nextFirefly = game.time + 0.45;
+    fx.burst(camX + Math.random() * VIEW_W, camY + Math.random() * VIEW_H, ch.dark ? "#E8B4CB" : "#F3E6C8", 1, { speed: 10, life: 2.6, size: 1, gravity: -4 });
+  }
 
   g.save();
   g.translate(-camX, -camY);
@@ -286,11 +295,16 @@ export function drawAdventure(g: CanvasRenderingContext2D, game: Game) {
   // Companion (two steps behind) and heroine.
   if (game.flags.has("joined")) {
     const [cx, cy] = companionTile(game);
-    drawPerson(g, cx * TILE + 2, cy * TILE - 2, "hatsuki", false, 0);
+    // Hatsuki breathes while standing still.
+    const idle = Math.sin(t * 3 + 1) > 0.6 ? -1 : 0;
+    drawPerson(g, cx * TILE + 2, cy * TILE - 2 + idle, "hatsuki", false, 0);
   }
   const moving = game.moveT < 1;
   const frame = Math.floor(t * 9);
-  drawPerson(g, Math.round(hx) + 2, Math.round(hy) - 2, "heroine", moving, frame);
+  // Walking bounces every other step; standing still breathes.
+  const bob = moving ? (frame % 2 === 0 ? -1 : 0) : Math.sin(t * 3) > 0.6 ? -1 : 0;
+  drawPerson(g, Math.round(hx) + 2, Math.round(hy) - 2 + bob, "heroine", moving, frame);
+  fx.render(g);
   g.restore();
 
   // Lantern darkness in the caves: a radial hole around the heroine.
