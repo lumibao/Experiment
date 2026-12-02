@@ -29,13 +29,16 @@ export interface Achievement {
   test: (r: RunResult, state: ArcadeState) => boolean;
 }
 
-export const GAME_IDS: GameId[] = ["star", "fishing", "runner", "gem"];
+export const GAME_IDS: GameId[] = ["star", "fishing", "runner", "gem", "snake", "breaker", "mole"];
 
 export const GAME_NAMES: Record<GameId, string> = {
   star: "Star Catcher",
   fishing: "Garden Fishing",
   runner: "Pixel Runner",
   gem: "Gem Match",
+  snake: "Lantern Snake",
+  breaker: "Star Breaker",
+  mole: "Garden Whack",
 };
 
 export const ACHIEVEMENTS: Achievement[] = [
@@ -47,19 +50,26 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "runner-jumps", title: "Quick Feet", desc: "Jump 10 times in one run.", test: (r) => r.game === "runner" && r.flags.includes("jumps10") },
   { id: "gem-500", title: "Gem Gardener", desc: "Score 500 in Gem Match.", test: (r) => r.game === "gem" && r.score >= 500 },
   { id: "gem-chain", title: "Chain Reaction", desc: "Trigger a cascade in Gem Match.", test: (r) => r.game === "gem" && r.flags.includes("chain") },
+  { id: "lantern-12", title: "Lantern Keeper", desc: "Collect 12 lanterns in one Lantern Snake run.", test: (r) => r.game === "snake" && r.flags.includes("eat12") },
+  { id: "breaker-200", title: "Brick Buster", desc: "Score 200 in Star Breaker.", test: (r) => r.game === "breaker" && r.score >= 200 },
+  { id: "breaker-level3", title: "Third Level", desc: "Reach level 3 in Star Breaker.", test: (r) => r.game === "breaker" && r.flags.includes("level3") },
+  { id: "breaker-combo", title: "On Fire", desc: "Break five bricks in a row in Star Breaker.", test: (r) => r.game === "breaker" && r.flags.includes("combo5") },
+  { id: "mole-25", title: "Quick Gardener", desc: "Score 25 in Garden Whack.", test: (r) => r.game === "mole" && r.score >= 25 },
+  { id: "mole-gold", title: "Golden Whack", desc: "Whack a golden mole.", test: (r) => r.game === "mole" && r.flags.includes("golden") },
   {
     id: "full-house",
     title: "Full House",
-    desc: "Play all four games.",
+    desc: "Play every game in the arcade.",
     test: (_r, s) => GAME_IDS.every((g) => (s.plays[g] ?? 0) > 0),
   },
 ];
 
 export function emptyArcade(): ArcadeState {
+  const zero = () => Object.fromEntries(GAME_IDS.map((g) => [g, 0])) as Record<GameId, number>;
   return {
     version: ARCADE_VERSION,
-    best: { star: 0, fishing: 0, runner: 0, gem: 0 },
-    plays: { star: 0, fishing: 0, runner: 0, gem: 0 },
+    best: zero(),
+    plays: zero(),
     achievements: {},
   };
 }

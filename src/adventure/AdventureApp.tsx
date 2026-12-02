@@ -1,8 +1,11 @@
 import { useEffect, useReducer, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Play, Save } from "lucide-react";
 import { sound } from "../sound";
+import { fx } from "../arcade/fx";
 import { advanceDialogue, cleanName, chapterOf, HEROINE_NAME_MAX, newGame, resumeGame, snapshotOf, tryStep, update, type Dir, type Effect, type Game } from "./engine";
 import { drawAdventure, VIEW_H, VIEW_W } from "./render";
+
+const TILE_PX = 16;
 import { backupExistingSave, loadAdventure, saveAdventure, type AdventureSave } from "./save";
 import { CHAPTERS, TOTAL_SHARDS } from "./world";
 
@@ -80,8 +83,15 @@ export function AdventureApp({ onBack }: AdventureAppProps) {
       else if (e.type === "ending") {
         persist(game, true);
         sound.secretUnlock();
-      } else if (e.type === "shard") sound.starChime(0);
-      else if (e.type === "chapter") sound.starChime(1);
+      } else if (e.type === "shard") {
+        sound.coin();
+        if (e.x !== undefined && e.y !== undefined) {
+          const px = e.x * TILE_PX + 8;
+          const py = e.y * TILE_PX + 8;
+          fx.burst(px, py, "#F3E6C8", 18, { speed: 95, star: true, size: 1, gravity: 0, life: 0.8 });
+          fx.popup(px, py - 12, "+1 SHARD", "#F3E6C8");
+        }
+      } else if (e.type === "chapter") sound.starChime(1);
       else if (e.type === "splash" || e.type === "tap") sound.tap();
     }
   };
@@ -93,11 +103,13 @@ export function AdventureApp({ onBack }: AdventureAppProps) {
     const g = canvas?.getContext("2d");
     if (!canvas || !g) return;
     g.imageSmoothingEnabled = false;
+    fx.reset();
     let raf = 0;
     let last = performance.now();
     const frame = (now: number) => {
       const dt = Math.min(1 / 30, (now - last) / 1000);
       last = now;
+      fx.step(dt);
       const game = gameRef.current;
       if (game && !pausedRef.current) {
         update(game, dt);

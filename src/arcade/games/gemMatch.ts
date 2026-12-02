@@ -1,4 +1,6 @@
-import { H, W, backdrop, label, type GameLogic } from "../engine";
+import { H, W, label, type GameLogic } from "../engine";
+import { fx, nightSky } from "../fx";
+import { sound } from "../../sound";
 
 const N = 7;
 const CELL = 22;
@@ -91,7 +93,10 @@ export function createGemMatch(): GameLogic {
     const hit = findMatches();
     if (hit.size === 0) {
       clearing = new Set();
-      if (moves <= 0) over = true;
+      if (moves <= 0) {
+        over = true;
+        sound.lose();
+      }
       return;
     }
     chain += 1;
@@ -108,8 +113,10 @@ export function createGemMatch(): GameLogic {
       // Not a match: swap back with a small shake.
       [grid[a], grid[b]] = [grid[b], grid[a]];
       shakeT = 0.25;
+      sound.bounce();
       return;
     }
+    sound.swoosh();
     moves -= 1;
     chain = 0;
     resolve();
@@ -119,6 +126,7 @@ export function createGemMatch(): GameLogic {
     if (clearT > 0 || over) return;
     if (selected === -1) {
       selected = i;
+      sound.tap();
       return;
     }
     if (selected === i) {
@@ -156,12 +164,21 @@ export function createGemMatch(): GameLogic {
       // Clear the flashing cells and score them.
       const gained = clearing.size * 10 * Math.max(1, chain);
       score += gained;
+      clearing.forEach((i) => {
+        const r = Math.floor(i / N);
+        const c = i % N;
+        fx.burst(X0 + c * CELL + CELL / 2, Y0 + r * CELL + CELL / 2, GEM_COLORS[grid[i]], 7, { speed: 85, size: 2, gravity: 200 });
+      });
+      fx.popup(W / 2, Y0 - 10, `+${gained}`, "#F3E6C8");
+      if (chain >= 2) fx.popup(W / 2, Y0 + N * CELL + 6, `CHAIN x${chain}`, "#E8B4CB");
+      if (chain >= 2) sound.catchNote(chain);
+      else sound.pop(1.2);
       collapse();
       clearing = new Set();
       resolve();
     },
     draw(g) {
-      backdrop(g);
+      nightSky(g, { top: "#0E0A1E", bottom: "#221A3F", moon: false });
       const shake = shakeT > 0 ? Math.round(Math.sin(shakeT * 80) * 2) : 0;
       label(g, `${score}`, 8, 6);
       label(g, `moves ${moves}`, W - 8, 6, moves <= 5 ? "#E8B4CB" : "#D3C2EE", "right");

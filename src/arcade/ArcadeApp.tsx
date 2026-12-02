@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { ChevronLeft, Pause, Play, RotateCcw } from "lucide-react";
+import { ChevronLeft, Pause, Play, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import { sound } from "../sound";
 import { H, W, type GameId, type GameLogic } from "./engine";
+import { fx } from "./fx";
+import { GameIcon } from "./icons";
 import { createStarCatcher } from "./games/starCatcher";
 import { createGardenFishing } from "./games/gardenFishing";
 import { createPixelRunner } from "./games/pixelRunner";
 import { createGemMatch } from "./games/gemMatch";
+import { createLanternSnake } from "./games/snake";
+import { createStarBreaker } from "./games/starBreaker";
+import { createGardenWhack } from "./games/gardenWhack";
 import {
   ACHIEVEMENTS,
   GAME_NAMES,
@@ -25,6 +30,9 @@ const FACTORIES: Record<GameId, () => GameLogic> = {
   fishing: createGardenFishing,
   runner: createPixelRunner,
   gem: createGemMatch,
+  snake: createLanternSnake,
+  breaker: createStarBreaker,
+  mole: createGardenWhack,
 };
 
 const CONTROLS: Record<GameId, string> = {
@@ -32,9 +40,34 @@ const CONTROLS: Record<GameId, string> = {
   fishing: "Tap when the bobber shouts TAP! Early taps spook the fish. Three misses end the day.",
   runner: "Tap to jump. Bees hover at jump height, so don't jump into them.",
   gem: "Tap a gem, then tap a neighbour to swap. Make lines of three.",
+  snake: "Swipe to steer, or tap the left or right half to turn. Eat lanterns. Walls and your own tail end the run.",
+  breaker: "Drag to move the paddle. Tap to launch the ball. Break every brick to clear the level.",
+  mole: "Tap the moles before they hide. Golden moles give five, rocks cost two. You have 45 seconds.",
 };
 
-const GAME_ORDER: GameId[] = ["star", "fishing", "runner", "gem"];
+const GAME_ORDER: GameId[] = ["star", "fishing", "runner", "gem", "snake", "breaker", "mole"];
+
+/** Music on/off. The loop only plays while a game is running. */
+function MusicToggle({ running }: { running: boolean }) {
+  const [on, setOn] = useState(() => sound.isMusicOn());
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        sound.tap();
+        const next = !on;
+        sound.setMusic(next);
+        if (next && running) sound.startMusic();
+        setOn(next);
+      }}
+      aria-label={on ? "Turn music off" : "Turn music on"}
+      aria-pressed={on}
+      className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-[#FBF7FE] transition active:scale-90"
+    >
+      {on ? <Volume2 size={16} /> : <VolumeX size={16} />}
+    </button>
+  );
+}
 
 interface Outcome {
   score: number;
@@ -82,9 +115,12 @@ export function PixelArcadeApp({ onBack }: PixelArcadeAppProps) {
           <span>Home</span>
         </button>
         <h2 className="font-pixel text-[8px] tracking-wider text-[#FBF7FE]">PIXEL ARCADE</h2>
-        <span className="font-vt text-[16px] text-[#D3C2EE]" aria-label={`${unlockedCount} of ${ACHIEVEMENTS.length} achievements`}>
-          ★ {unlockedCount}/{ACHIEVEMENTS.length}
-        </span>
+        <div className="flex items-center gap-1.5">
+          <span className="font-vt text-[16px] text-[#D3C2EE]" aria-label={`${unlockedCount} of ${ACHIEVEMENTS.length} achievements`}>
+            ★ {unlockedCount}/{ACHIEVEMENTS.length}
+          </span>
+          <MusicToggle running={false} />
+        </div>
       </header>
 
       <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-3 pb-[max(18px,env(safe-area-inset-bottom))]">
@@ -100,8 +136,13 @@ export function PixelArcadeApp({ onBack }: PixelArcadeAppProps) {
               aria-label={`Play ${GAME_NAMES[id]}`}
               className="flex flex-col rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-left transition hover:bg-white/[0.08] active:scale-95"
             >
-              <span className="font-pixel text-[8px] leading-relaxed text-[#F3E6C8]">{GAME_NAMES[id].toUpperCase()}</span>
-              <span className="mt-2 font-vt text-[20px] leading-none text-[#E8B4CB]">best {arcade.best[id]}</span>
+              <span className="flex items-start justify-between gap-2">
+                <span className="grid h-12 w-12 place-items-center rounded-xl border border-white/10 bg-[#120C24]">
+                  <GameIcon id={id} size={34} />
+                </span>
+                <span className="font-vt text-[20px] leading-none text-[#E8B4CB]">best {arcade.best[id]}</span>
+              </span>
+              <span className="mt-2 font-pixel text-[8px] leading-relaxed text-[#F3E6C8]">{GAME_NAMES[id].toUpperCase()}</span>
               <span className="mt-2 text-[11px] leading-snug text-[#B9A9D6]">{CONTROLS[id]}</span>
               <span className="mt-3 flex items-center gap-1 text-[12px] font-semibold text-[#FBF7FE]">
                 <Play size={12} /> Play
@@ -147,7 +188,9 @@ interface GameShellProps {
 
 function GameShell({ game, best, onFinish, onMenu }: GameShellProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const logicRef = useRef<GameLogic>(FACTORIES[game]());
+  // Create the game once. (A plain useRef(FACTORIES[game]()) would rebuild it on every render.)
+  const [initialLogic] = useState<GameLogic>(() => FACTORIES[game]());
+  const logicRef = useRef<GameLogic>(initialLogic);
   const runningRef = useRef(false);
   const finishedRef = useRef(false);
   const onFinishRef = useRef(onFinish);
@@ -170,10 +213,19 @@ function GameShell({ game, best, onFinish, onMenu }: GameShellProps) {
       last = now;
       const logic = logicRef.current;
       if (runningRef.current && !logic.over) logic.update(dt);
+      fx.step(dt);
+      const [ox, oy] = fx.offset();
+      g.fillStyle = "#08060F";
+      g.fillRect(0, 0, W, H);
+      g.save();
+      g.translate(ox, oy);
       logic.draw(g);
+      fx.render(g);
+      g.restore();
       if (runningRef.current && logic.over && !finishedRef.current) {
         finishedRef.current = true;
         runningRef.current = false;
+        sound.stopMusic();
         const score = logic.score;
         const result = onFinishRef.current({ game, score, flags: [...logic.flags] });
         phaseRef.current = "over";
@@ -185,7 +237,10 @@ function GameShell({ game, best, onFinish, onMenu }: GameShellProps) {
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      sound.stopMusic();
+    };
   }, [game]);
 
   // Phase changes update the ref right away, so input in the same tick is not dropped.
@@ -197,16 +252,19 @@ function GameShell({ game, best, onFinish, onMenu }: GameShellProps) {
     if (phaseRef.current !== "ready") return;
     runningRef.current = true;
     setPhaseNow("running");
+    sound.startMusic();
   };
   const pause = () => {
     if (phaseRef.current !== "running") return;
     runningRef.current = false;
     setPhaseNow("paused");
+    sound.stopMusic();
   };
   const resume = () => {
     if (phaseRef.current !== "paused") return;
     runningRef.current = true;
     setPhaseNow("running");
+    sound.startMusic();
   };
   const restart = () => {
     logicRef.current = FACTORIES[game]();
@@ -214,6 +272,7 @@ function GameShell({ game, best, onFinish, onMenu }: GameShellProps) {
     setOutcome(null);
     runningRef.current = true;
     setPhaseNow("running");
+    sound.startMusic();
   };
 
   // Pause when the app is backgrounded. Keys drive the game while it runs.
@@ -238,6 +297,7 @@ function GameShell({ game, best, onFinish, onMenu }: GameShellProps) {
       window.removeEventListener("keydown", kd);
       window.removeEventListener("keyup", ku);
       runningRef.current = false;
+      sound.stopMusic();
     };
     // start/pause read refs only, so they are safe to capture once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -284,21 +344,24 @@ function GameShell({ game, best, onFinish, onMenu }: GameShellProps) {
           <span>Arcade</span>
         </button>
         <h2 className="max-w-[55%] truncate font-pixel text-[8px] tracking-wider text-[#FBF7FE]">{GAME_NAMES[game].toUpperCase()}</h2>
-        {phase === "running" ? (
-          <button
-            type="button"
-            onClick={() => {
-              sound.tap();
-              pause();
-            }}
-            aria-label="Pause"
-            className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-[#FBF7FE] transition active:scale-90"
-          >
-            <Pause size={16} />
-          </button>
-        ) : (
-          <span className="h-9 w-9" aria-hidden="true" />
-        )}
+        <div className="flex items-center gap-1.5">
+          <MusicToggle running={phase === "running"} />
+          {phase === "running" ? (
+            <button
+              type="button"
+              onClick={() => {
+                sound.tap();
+                pause();
+              }}
+              aria-label="Pause"
+              className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-[#FBF7FE] transition active:scale-90"
+            >
+              <Pause size={16} />
+            </button>
+          ) : (
+            <span className="h-9 w-9" aria-hidden="true" />
+          )}
+        </div>
       </header>
 
       <div className="relative flex min-h-0 flex-1 items-center justify-center px-3 pb-3">
