@@ -290,7 +290,7 @@ export function AlbumArtPlaceholder({
   return (
     <div
       role="img"
-      aria-label="Album artwork placeholder"
+      aria-label="Album cover, pixel art"
       className="relative h-full w-full overflow-hidden"
       style={{ background: `linear-gradient(180deg, ${theme.from} 0%, ${theme.to} 100%)` }}
     >

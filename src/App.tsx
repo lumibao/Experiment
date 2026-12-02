@@ -9,6 +9,7 @@ import {
   savePhoneSettings,
 } from "./storage";
 import { sound } from "./sound";
+import { transitionSwap } from "./motion";
 import { useMusicPlayer } from "./hooks/useMusicPlayer";
 import { detectPlatform, type Platform } from "./platform";
 import { DeviceGate } from "./components/DeviceGate";
@@ -44,6 +45,8 @@ export default function App() {
 function PhoneApp() {
   const [locked, setLocked] = useState(true);
   const [activeApp, setActiveApp] = useState<AppId>("home");
+  // Every screen change goes through here so opening and closing apps can animate.
+  const navigate = (id: AppId) => transitionSwap(() => setActiveApp(id));
   const [memoriesCount, setMemoriesCount] = useState(0);
   const [lettersState, setLettersState] = useState<LettersState>(() => loadLettersState());
   const [settings, setSettings] = useState<PhoneSettings>(() => loadPhoneSettings());
@@ -122,7 +125,7 @@ function PhoneApp() {
     }
     if (activeApp !== "home") {
       sound.tap();
-      setActiveApp("home");
+      navigate("home");
     }
   };
 
@@ -132,7 +135,7 @@ function PhoneApp() {
       // Escape closes an open dialog (photo viewer, Add to Home Screen help) first, not the whole app.
       if (document.querySelector('[role="dialog"]')) return;
       if (e.key === "Escape" && !locked && activeApp !== "home") {
-        setActiveApp("home");
+        navigate("home");
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -267,7 +270,7 @@ function PhoneApp() {
                 />
               ) : activeApp === "home" ? (
                 <HomeScreen
-                  onOpenApp={(id) => setActiveApp(id)}
+                  onOpenApp={(id) => navigate(id)}
                   onLockPhone={() => setLocked(true)}
                   memoriesCount={memoriesCount}
                   secretLetterUnlocked={lettersState.secretUnlocked}
@@ -275,34 +278,34 @@ function PhoneApp() {
                 />
               ) : activeApp === "memories" ? (
                 <MemoriesApp
-                  onBack={() => setActiveApp("home")}
+                  onBack={() => navigate("home")}
                   onCountChange={setMemoriesCount}
                 />
               ) : activeApp === "letters" ? (
                 <LettersApp
-                  onBack={() => setActiveApp("home")}
+                  onBack={() => navigate("home")}
                   lettersState={lettersState}
                   onUpdateLetters={updateLetters}
                 />
               ) : activeApp === "music" ? (
                 <MusicApp
-                  onBack={() => setActiveApp("home")}
+                  onBack={() => navigate("home")}
                   player={music}
                   trackNotes={settings.trackNotes}
                   onUpdateTrackNote={updateTrackNote}
                 />
               ) : activeApp === "calendar" ? (
-                <CalendarApp onBack={() => setActiveApp("home")} />
+                <CalendarApp onBack={() => navigate("home")} />
               ) : activeApp === "youtube" ? (
-                <YouTubeApp onBack={() => setActiveApp("home")} />
+                <YouTubeApp onBack={() => navigate("home")} />
               ) : activeApp === "arcade" ? (
-                <PixelArcadeApp onBack={() => setActiveApp("home")} />
+                <PixelArcadeApp onBack={() => navigate("home")} />
               ) : activeApp === "adventure" ? (
-                <AdventureApp onBack={() => setActiveApp("home")} />
+                <AdventureApp onBack={() => navigate("home")} />
               ) : activeApp === "camera" ? (
-                <PixelCameraApp onBack={() => setActiveApp("home")} onOpenGallery={() => setActiveApp("memories")} />
+                <PixelCameraApp onBack={() => navigate("home")} onOpenGallery={() => navigate("memories")} />
               ) : (
-                <MysteryGardenApp onBack={() => setActiveApp("home")} />
+                <MysteryGardenApp onBack={() => navigate("home")} />
               )}
             </div>
 

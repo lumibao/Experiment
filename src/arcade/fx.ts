@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from "../motion";
 /**
  * Shared look for the arcade and the adventure: particles, floating popups,
  * screen shake, pixel sprites, and a parallax night sky. Everything is drawn
@@ -80,6 +81,7 @@ class Fx {
 
   /** Jolts the screen. Amount is in logical pixels and fades quickly. */
   shake(amount: number) {
+    if (prefersReducedMotion()) return;
     this.shakeAmt = Math.max(this.shakeAmt, amount);
   }
 
