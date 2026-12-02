@@ -4,7 +4,7 @@
 export const W = 180;
 export const H = 260;
 
-export type GameId = "star" | "fishing" | "runner" | "gem";
+export type GameId = "star" | "fishing" | "runner" | "gem" | "snake" | "breaker" | "mole";
 
 export interface GameLogic {
   /** Advance the simulation by dt seconds. */

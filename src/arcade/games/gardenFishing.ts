@@ -1,4 +1,9 @@
 import { H, W, clamp, label, rand, type GameLogic } from "../engine";
+import { fx } from "../fx";
+import { sound } from "../../sound";
+
+const BOB_X = 110;
+const BOB_Y = 118;
 
 type Fish = "minnow" | "koi" | "golden";
 const FISH_POINTS: Record<Fish, number> = { minnow: 2, koi: 5, golden: 10 };
@@ -33,13 +38,21 @@ export function createGardenFishing(): GameLogic {
       if (fish === "golden") flags.add("golden");
       phase = "caught";
       catchTimer = 0.9;
+      const color = fish === "golden" ? "#FFF6D6" : fish === "koi" ? "#F2A65A" : "#7FD1C7";
+      fx.burst(BOB_X, BOB_Y, color, fish === "golden" ? 18 : 10, { speed: 90, star: true, size: 1, gravity: 120 });
+      fx.popup(BOB_X, BOB_Y - 26, `+${FISH_POINTS[fish]}`, color);
+      if (fish === "golden") sound.coin();
+      else sound.catchNote(score);
     } else if (phase === "wait") {
       // Too early: the fish scatter. That counts as a miss, so spamming taps ends the run.
       spook = 0.6;
       misses += 1;
       lastFish = null;
+      fx.burst(BOB_X, BOB_Y, "#7FD1C7", 10, { speed: 60, size: 2, gravity: 200 });
+      sound.splash();
       if (misses >= MAX_MISSES) {
         over = true;
+        sound.lose();
         return;
       }
       timer = rand(1.2, 2.8);
@@ -74,8 +87,11 @@ export function createGardenFishing(): GameLogic {
         if (timer <= 0) {
           misses += 1;
           lastFish = null;
+          fx.burst(BOB_X, BOB_Y, "#7FD1C7", 8, { speed: 50, size: 2, gravity: 200 });
+          sound.splash();
           if (misses >= MAX_MISSES) {
             over = true;
+            sound.lose();
             return;
           }
           phase = "wait";
@@ -117,7 +133,7 @@ export function createGardenFishing(): GameLogic {
 
       // Rod and line.
       const bobY = 118 + (phase === "bite" ? Math.sin(time * 30) * 3 : Math.sin(time * 2) * 1.5);
-      const bx = 110;
+      const bx = BOB_X;
       g.strokeStyle = "rgba(211,194,238,0.7)";
       g.lineWidth = 1;
       g.beginPath();
