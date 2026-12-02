@@ -28,6 +28,7 @@ export const BUNDLED_PHOTOS: BundledPhoto[] = [
   { id: "photo-08", file: "photo-08.jpg", date: "2026-10-03" },
   { id: "photo-09", file: "photo-09.jpg", date: "" },
   { id: "photo-10", file: "photo-10.jpg", date: "" },
+  { id: "photo-11", file: "photo-11.jpg", date: "2026-12-02" },
 ];
 
 export const BUNDLED_VIDEOS: BundledVideo[] = [
