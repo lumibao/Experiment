@@ -1,106 +1,697 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, Loader2, Sparkles } from "lucide-react";
-import {
-  DEFAULT_FLOWER_URL,
-  MYSTERY_MAIN_MESSAGE,
-  MYSTERY_SECRET_MESSAGE,
-} from "../types";
-import { PixelHeart, PixelStar, PixelTulip } from "../components/PixelArt";
+import { ChevronLeft, Sparkles, X } from "lucide-react";
+import { DEFAULT_FLOWER_URL, MYSTERY_MAIN_MESSAGE, MYSTERY_SECRET_MESSAGE } from "../types";
+import { PixelHeart, PixelStar } from "../components/PixelArt";
 import { sound } from "../sound";
 
 interface MysteryGardenAppProps {
   onBack: () => void;
 }
 
-const GARDEN_PARTICLES = [
-  { x: 10, y: 22, delay: 0.2, dur: 7.2, color: "#E8B4CB" },
-  { x: 86, y: 18, delay: 1.5, dur: 8.1, color: "#D3C2EE" },
-  { x: 18, y: 58, delay: 2.8, dur: 6.9, color: "#9CB2DE" },
-  { x: 82, y: 52, delay: 0.9, dur: 7.8, color: "#E8B4CB" },
-  { x: 48, y: 14, delay: 3.4, dur: 8.5, color: "#F3E6C8" },
-  { x: 28, y: 82, delay: 1.9, dur: 7.5, color: "#A992D2" },
-  { x: 74, y: 84, delay: 2.3, dur: 8.8, color: "#E8B4CB" },
+type RGB = [number, number, number];
+interface Palette {
+  top: RGB;
+  mid: RGB;
+  bottom: RGB;
+  far: RGB;
+  near: RGB;
+  glow: RGB;
+  stars: number;
+  moon: number;
+  firefly: number;
+}
+
+/** Each ordinary flower keeps one gentle note. The special flower keeps the secret message. */
+const GARDEN_NOTES = [
+  "Some days are heavy. Let this little bloom remind you to breathe slowly.",
+  "The sky here keeps changing, and so do you, in the best way.",
+  "Small things are still worth noticing. You noticed this one.",
+  "Rest is part of growing, too. You don't have to rush it.",
+  "Take the long way home sometimes. The view is worth it.",
+  "Even the quietest garden hums with life after dark.",
+  "Be a little kinder to yourself today. You've earned it.",
+  "Morning always comes back, soft and lavender, when you need it.",
 ];
 
+/** Layout is relative to the canvas, so the scene fits any phone width. */
+const TULIPS = [
+  { fx: 0.12, fy: 0.7, s: 1.0, hue: 0 },
+  { fx: 0.27, fy: 0.83, s: 1.2, hue: 1 },
+  { fx: 0.41, fy: 0.64, s: 0.85, hue: 2 },
+  { fx: 0.6, fy: 0.66, s: 0.9, hue: 0 },
+  { fx: 0.75, fy: 0.84, s: 1.15, hue: 1 },
+  { fx: 0.89, fy: 0.68, s: 0.95, hue: 2 },
+  { fx: 0.2, fy: 0.5, s: 0.66, hue: 2 },
+  { fx: 0.8, fy: 0.48, s: 0.66, hue: 0 },
+];
+
+const HUES = [
+  { top: "#CDB5F0", bottom: "#5D418A", hi: "#EADCFB" },
+  { top: "#F2C4D8", bottom: "#8A4F93", hi: "#FBE3EE" },
+  { top: "#B9A0F0", bottom: "#3F2A74", hi: "#DCCBFA" },
+];
+
+const NIGHT: Omit<Palette, never> = {
+  top: [5, 3, 12],
+  mid: [14, 9, 34],
+  bottom: [34, 22, 66],
+  far: [22, 14, 44],
+  near: [12, 8, 26],
+  glow: [92, 66, 140],
+  stars: 1,
+  moon: 1,
+  firefly: 0.9,
+};
+
+/** Sky keyframes across the local day. Values blend smoothly between them. */
+const KEYS: Array<{ h: number; p: Palette }> = [
+  { h: 0, p: NIGHT },
+  {
+    h: 5.5,
+    p: { top: [72, 60, 132], mid: [150, 118, 190], bottom: [236, 176, 200], far: [120, 100, 170], near: [84, 62, 128], glow: [243, 230, 200], stars: 0.2, moon: 0.15, firefly: 0.4 },
+  },
+  {
+    h: 9,
+    p: { top: [146, 132, 212], mid: [196, 176, 230], bottom: [242, 218, 232], far: [156, 138, 200], near: [106, 82, 150], glow: [255, 242, 216], stars: 0, moon: 0, firefly: 0.08 },
+  },
+  {
+    h: 16.5,
+    p: { top: [140, 126, 206], mid: [190, 170, 226], bottom: [240, 214, 230], far: [150, 132, 196], near: [102, 78, 146], glow: [255, 240, 214], stars: 0, moon: 0, firefly: 0.08 },
+  },
+  {
+    h: 18.5,
+    p: { top: [58, 36, 102], mid: [122, 74, 147], bottom: [227, 150, 176], far: [96, 62, 124], near: [60, 38, 84], glow: [243, 200, 140], stars: 0.5, moon: 0.5, firefly: 0.7 },
+  },
+  { h: 20.5, p: NIGHT },
+  { h: 24, p: NIGHT },
+];
+
+function lerp(a: number, b: number, t: number) {
+  return a + (b - a) * t;
+}
+function lerpRGB(a: RGB, b: RGB, t: number): RGB {
+  return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+}
+function paletteAt(hour: number): Palette {
+  let i = 0;
+  while (i < KEYS.length - 2 && hour >= KEYS[i + 1].h) i++;
+  const a = KEYS[i];
+  const b = KEYS[i + 1];
+  const raw = Math.min(1, Math.max(0, (hour - a.h) / (b.h - a.h)));
+  const t = raw * raw * (3 - 2 * raw); // smoothstep
+  return {
+    top: lerpRGB(a.p.top, b.p.top, t),
+    mid: lerpRGB(a.p.mid, b.p.mid, t),
+    bottom: lerpRGB(a.p.bottom, b.p.bottom, t),
+    far: lerpRGB(a.p.far, b.p.far, t),
+    near: lerpRGB(a.p.near, b.p.near, t),
+    glow: lerpRGB(a.p.glow, b.p.glow, t),
+    stars: lerp(a.p.stars, b.p.stars, t),
+    moon: lerp(a.p.moon, b.p.moon, t),
+    firefly: lerp(a.p.firefly, b.p.firefly, t),
+  };
+}
+const rgb = (c: RGB, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+
+function phaseLabel(hour: number) {
+  if (hour >= 5 && hour < 8) return "early morning";
+  if (hour >= 8 && hour < 17) return "day";
+  if (hour >= 17 && hour < 20) return "evening";
+  return "night";
+}
+
+function makeSprite(r: number, g: number, b: number) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const ctx = c.getContext("2d");
+  if (ctx) {
+    const grd = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grd.addColorStop(0, `rgba(${r},${g},${b},1)`);
+    grd.addColorStop(0.3, `rgba(${r},${g},${b},0.45)`);
+    grd.addColorStop(1, `rgba(${r},${g},${b},0)`);
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, 0, 64, 64);
+  }
+  return c;
+}
+
+/** Deterministic pseudo-random so the sky looks the same each visit. */
+function seeded(seed: number) {
+  let s = seed;
+  return () => {
+    s = (s * 16807) % 2147483647;
+    return (s - 1) / 2147483646;
+  };
+}
+
+interface Petal {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  max: number;
+  size: number;
+  rot: number;
+  vr: number;
+  color: string;
+  spark: boolean;
+}
+
+interface TulipState {
+  bloom: number;
+  target: number;
+  openUntil: number;
+  ph: number;
+}
+
+interface Scene {
+  w: number;
+  h: number;
+  dpr: number;
+  t: number;
+  lastFrame: number;
+  tulips: TulipState[];
+  petals: Petal[];
+  stars: Array<{ x: number; y: number; s: number; ph: number }>;
+  fireflies: Array<{ x: number; y: number; ph: number; sp: number }>;
+  goldSprite: HTMLCanvasElement | null;
+  lavSprite: HTMLCanvasElement | null;
+  secretPulse: number;
+  nextPetalAt: number;
+  raf: number;
+}
+
+interface Layout {
+  tulips: Array<{ x: number; base: number; s: number; stem: number; headY: number; hue: number }>;
+  card: { x: number; y: number; w: number; h: number };
+}
+
+function layout(w: number, h: number): Layout {
+  const scale = Math.min(1.2, Math.max(0.75, Math.min(w / 390, h / 520)));
+  const stemBase = Math.min(140, Math.max(56, h * 0.16));
+  const tulips = TULIPS.map((t) => {
+    const s = t.s * scale;
+    const stem = stemBase * s;
+    const base = t.fy * h;
+    return { x: t.fx * w, base, s, stem, headY: base - stem, hue: t.hue };
+  });
+  const ch = Math.min(h * 0.42, w * 0.5 * 1.5);
+  const cw = ch / 1.5;
+  return { tulips, card: { x: w / 2 - cw / 2, y: h * 0.3 - ch / 2, w: cw, h: ch } };
+}
+
+function isLowEnd() {
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  return (navigator.hardwareConcurrency ?? 8) <= 4 || (nav.deviceMemory ?? 8) <= 4;
+}
+
+function drawCup(ctx: CanvasRenderingContext2D, cx: number, by: number, w: number, h: number, pinch: number) {
+  ctx.beginPath();
+  ctx.moveTo(cx - w / 2, by);
+  ctx.bezierCurveTo(cx - w / 2, by - h * 0.55, cx - w * 0.3 * pinch, by - h, cx, by - h);
+  ctx.bezierCurveTo(cx + w * 0.3 * pinch, by - h, cx + w / 2, by - h * 0.55, cx + w / 2, by);
+  ctx.quadraticCurveTo(cx, by + h * 0.14, cx - w / 2, by);
+  ctx.closePath();
+}
+
 export function MysteryGardenApp({ onBack }: MysteryGardenAppProps) {
-  // The flower is the supplied image in public/flower.jpg. There is no upload or paint feature.
-  const flowerUrl = DEFAULT_FLOWER_URL;
-  const [loading, setLoading] = useState(true);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const sceneRef = useRef<Scene | null>(null);
+  const flowerRef = useRef<HTMLImageElement | null>(null);
+  const reducedRef = useRef(false);
+  // Actions shared by taps and the keyboard/screen-reader buttons.
+  const actionsRef = useRef<{ bloom: (i: number) => void; secret: () => void } | null>(null);
+  const [phase, setPhase] = useState(() => phaseLabel(new Date().getHours()));
+  const [note, setNote] = useState<{ key: number; text: string }>({ key: 0, text: MYSTERY_MAIN_MESSAGE });
+  const [secretOpen, setSecretOpen] = useState(false);
+  const [secretKey, setSecretKey] = useState(0);
+  const [reduced, setReduced] = useState(false);
 
-  const [secretRevealed, setSecretRevealed] = useState(false);
-  const [bloomPulse, setBloomPulse] = useState(0);
-
-  const secretCardRef = useRef<HTMLDivElement>(null);
+  // Keep the header label in step with the device clock.
+  useEffect(() => {
+    const id = window.setInterval(() => setPhase(phaseLabel(new Date().getHours())), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   useEffect(() => {
-    // The bundled image loads on its own; this just clears the loading state once it's ready.
-    const img = new Image();
-    img.onload = () => setLoading(false);
-    img.onerror = () => setLoading(false);
-    img.src = flowerUrl;
-  }, [flowerUrl]);
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => {
+      reducedRef.current = mq.matches;
+      setReduced(mq.matches);
+    };
+    sync();
+    mq.addEventListener?.("change", sync);
+    return () => mq.removeEventListener?.("change", sync);
+  }, []);
 
-  const handleFlowerClick = () => {
-    sound.flowerBloom();
-    setBloomPulse((p) => p + 1);
-    if (!secretRevealed) {
-      setSecretRevealed(true);
-      setTimeout(() => {
-        secretCardRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      }, 140);
+  // The special flower image.
+  useEffect(() => {
+    const img = new Image();
+    img.onload = () => {
+      flowerRef.current = img;
+    };
+    img.src = DEFAULT_FLOWER_URL;
+  }, []);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const container = containerRef.current;
+    if (!canvas || !container) return;
+    const low = isLowEnd();
+    const fps = low ? 30 : 60;
+    const rand = seeded(20240225);
+
+    const scene: Scene = {
+      w: 0,
+      h: 0,
+      dpr: 1,
+      t: 0,
+      lastFrame: 0,
+      tulips: TULIPS.map((_, i) => ({ bloom: 0, target: 0, openUntil: 0, ph: i * 1.7 + 0.4 })),
+      petals: [],
+      stars: Array.from({ length: low ? 40 : 72 }, () => ({ x: rand(), y: rand() * 0.62, s: rand() > 0.85 ? 2 : 1, ph: rand() * 6.28 })),
+      fireflies: Array.from({ length: low ? 8 : 18 }, () => ({ x: 0.08 + rand() * 0.84, y: 0.3 + rand() * 0.55, ph: rand() * 6.28, sp: 0.4 + rand() * 0.5 })),
+      goldSprite: makeSprite(243, 230, 200),
+      lavSprite: makeSprite(211, 194, 238),
+      secretPulse: 0,
+      nextPetalAt: 0,
+      raf: 0,
+    };
+    sceneRef.current = scene;
+
+    const resize = () => {
+      const rect = container.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, low ? 1.25 : 2);
+      scene.w = Math.max(1, Math.round(rect.width));
+      scene.h = Math.max(1, Math.round(rect.height));
+      scene.dpr = dpr;
+      canvas.width = Math.round(scene.w * dpr);
+      canvas.height = Math.round(scene.h * dpr);
+      canvas.style.width = `${scene.w}px`;
+      canvas.style.height = `${scene.h}px`;
+      if (reducedRef.current) draw(performance.now(), true);
+    };
+
+    const spawnBurst = (x: number, y: number, color: string, count: number, spark: boolean) => {
+      for (let i = 0; i < count && scene.petals.length < 90; i++) {
+        const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4;
+        const sp = (40 + Math.random() * 70) * (scene.h / 500);
+        scene.petals.push({
+          x,
+          y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp,
+          life: 0,
+          max: spark ? 1.1 + Math.random() * 0.6 : 2.4 + Math.random() * 1.6,
+          size: spark ? 2 : 3 + Math.random() * 2.5,
+          rot: Math.random() * 6.28,
+          vr: (Math.random() - 0.5) * 4,
+          color,
+          spark,
+        });
+      }
+    };
+
+    const draw = (now: number, forceStatic = false) => {
+      const { w, h, dpr } = scene;
+      if (!w || !h) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      const dtRaw = scene.lastFrame ? (now - scene.lastFrame) / 1000 : 0;
+      scene.lastFrame = now;
+      const dt = forceStatic ? 0 : Math.min(0.05, dtRaw);
+      if (!forceStatic) scene.t += dt;
+      const t = scene.t;
+      const still = reducedRef.current;
+      const motion = still ? 0 : 1;
+
+      const hour = new Date().getHours() + new Date().getMinutes() / 60;
+      const p = paletteAt(hour);
+      const lay = layout(w, h);
+      const horizon = h * 0.58;
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      // Sky
+      const sky = ctx.createLinearGradient(0, 0, 0, horizon + h * 0.04);
+      sky.addColorStop(0, rgb(p.top));
+      sky.addColorStop(0.55, rgb(p.mid));
+      sky.addColorStop(1, rgb(p.bottom));
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+
+      // Soft glow near the horizon (evening gold, dawn lavender)
+      if (scene.goldSprite) {
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = 0.35 + p.firefly * 0.15;
+        ctx.drawImage(scene.goldSprite, w * 0.5 - h * 0.42, horizon - h * 0.42, h * 0.84, h * 0.84);
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = 1;
+      }
+
+      // Stars
+      if (p.stars > 0.02) {
+        for (const st of scene.stars) {
+          const tw = still ? 0.8 : 0.55 + 0.45 * Math.sin(t * 1.3 + st.ph);
+          ctx.fillStyle = `rgba(243,230,200,${(p.stars * tw * 0.9).toFixed(3)})`;
+          ctx.fillRect(Math.round(st.x * w), Math.round(st.y * h), st.s, st.s);
+        }
+      }
+
+      // Moon
+      if (p.moon > 0.02) {
+        const mx = w * 0.8;
+        const my = h * 0.15;
+        const mr = Math.max(14, Math.min(w, h) * 0.055);
+        if (scene.lavSprite) {
+          ctx.globalAlpha = p.moon * 0.6;
+          ctx.drawImage(scene.lavSprite, mx - mr * 3, my - mr * 3, mr * 6, mr * 6);
+        }
+        ctx.globalAlpha = p.moon;
+        ctx.fillStyle = "#F3E6C8";
+        ctx.beginPath();
+        ctx.arc(mx, my, mr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "rgba(160,140,120,0.25)";
+        ctx.beginPath();
+        ctx.arc(mx - mr * 0.3, my - mr * 0.2, mr * 0.22, 0, Math.PI * 2);
+        ctx.arc(mx + mr * 0.35, my + mr * 0.25, mr * 0.16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+      // Far hills (layered scenery)
+      const hill = (base: number, amp: number, freq: number, phs: number, color: string) => {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        for (let x = 0; x <= w + 8; x += 8) {
+          const y = base - amp * (Math.sin(x * freq + phs) * 0.6 + Math.sin(x * freq * 2.3 + phs * 2) * 0.4);
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fill();
+      };
+      hill(h * 0.5, h * 0.05, 0.012, 1.2, rgb(p.far, 0.92));
+      hill(h * 0.54, h * 0.035, 0.02, 2.7, rgb(p.near, 0.85));
+
+      // Ground
+      const ground = ctx.createLinearGradient(0, horizon, 0, h);
+      ground.addColorStop(0, rgb(p.near));
+      ground.addColorStop(1, "#0A0614");
+      ctx.fillStyle = ground;
+      ctx.fillRect(0, horizon, w, h - horizon);
+
+      // Winding path (pixel stones)
+      ctx.fillStyle = "rgba(211,194,238,0.1)";
+      ctx.beginPath();
+      ctx.moveTo(w * 0.42, h);
+      ctx.lineTo(w * 0.58, h);
+      ctx.lineTo(w * 0.53, horizon + h * 0.02);
+      ctx.lineTo(w * 0.47, horizon + h * 0.02);
+      ctx.closePath();
+      ctx.fill();
+      for (let i = 0; i < 9; i++) {
+        const f = i / 9;
+        const yy = horizon + h * 0.02 + (h - horizon) * f * f;
+        const xx = w * 0.5 + Math.sin(i * 1.7) * w * 0.03 * f;
+        ctx.fillStyle = `rgba(211,194,238,${(0.08 + f * 0.12).toFixed(3)})`;
+        ctx.fillRect(Math.round(xx - 3 - f * 6), Math.round(yy), Math.round(6 + f * 12), Math.max(2, Math.round(2 + f * 4)));
+      }
+
+      // Special framed flower (center, stays put)
+      const c = lay.card;
+      const haloStrength = 0.45 + scene.secretPulse * 0.5 + p.firefly * 0.15;
+      if (scene.lavSprite) {
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = Math.min(1, haloStrength);
+        ctx.drawImage(scene.lavSprite, c.x - c.w * 0.35, c.y - c.h * 0.2, c.w * 1.7, c.h * 1.4);
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = 1;
+      }
+      const floatY = Math.sin(t * 0.7) * 2 * motion;
+      ctx.fillStyle = "rgba(14,9,26,0.9)";
+      ctx.strokeStyle = "rgba(211,194,238,0.55)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect?.(c.x - 4, c.y + floatY - 4, c.w + 8, c.h + 8, 22);
+      if (!ctx.roundRect) ctx.rect(c.x - 4, c.y + floatY - 4, c.w + 8, c.h + 8);
+      ctx.fill();
+      ctx.stroke();
+      const img = flowerRef.current;
+      if (img) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect?.(c.x, c.y + floatY, c.w, c.h, 18);
+        if (!ctx.roundRect) ctx.rect(c.x, c.y + floatY, c.w, c.h);
+        ctx.clip();
+        ctx.drawImage(img, c.x, c.y + floatY, c.w, c.h);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = "rgba(211,194,238,0.2)";
+        ctx.fillRect(c.x, c.y + floatY, c.w, c.h);
+      }
+
+      // Tulips, drawn back to front
+      const order = lay.tulips.map((tu, i) => ({ tu, i })).sort((a, b) => a.tu.base - b.tu.base);
+      const windAmp = 7 + h * 0.012;
+      for (const { tu, i } of order) {
+        const st = scene.tulips[i];
+        if (!still && now) {
+          if (scene.t > st.openUntil && st.openUntil > 0) st.target = 0;
+          const k = Math.min(1, dt * 2.6);
+          st.bloom += (st.target - st.bloom) * k;
+          if (Math.abs(st.target - st.bloom) < 0.003) st.bloom = st.target;
+        }
+        const b = still ? st.target : st.bloom;
+        const sway =
+          windAmp * tu.s * motion * Math.sin(t * 0.9 + st.ph) * (0.6 + 0.4 * Math.sin(t * 0.31 + st.ph * 1.7));
+        const topX = tu.x + sway;
+        const topY = tu.headY;
+        const hue = HUES[tu.hue];
+
+        // Stem
+        ctx.strokeStyle = "#2E2350";
+        ctx.lineWidth = Math.max(1.4, 2.2 * tu.s);
+        ctx.beginPath();
+        ctx.moveTo(tu.x, tu.base);
+        ctx.quadraticCurveTo(tu.x + sway * 0.25, tu.base - tu.stem * 0.5, topX, topY + 3 * tu.s);
+        ctx.stroke();
+
+        // Leaf
+        const leafY = tu.base - tu.stem * 0.42;
+        const lean = sway * 0.3;
+        ctx.fillStyle = "rgba(66,96,96,0.85)";
+        ctx.beginPath();
+        ctx.moveTo(tu.x + lean * 0.4, leafY);
+        ctx.quadraticCurveTo(tu.x - 9 * tu.s + lean * 0.3, leafY - 12 * tu.s, tu.x - 14 * tu.s, leafY - 2 * tu.s);
+        ctx.quadraticCurveTo(tu.x - 6 * tu.s, leafY + 3 * tu.s, tu.x + lean * 0.4, leafY);
+        ctx.fill();
+
+        // Head: bud when closed, cup when open
+        const hw = 16 * tu.s * (0.6 + 0.4 * b);
+        const hh = 24 * tu.s * (0.55 + 0.45 * b);
+        const pinch = 0.55 + 0.6 * b;
+        const by = topY + 3 * tu.s;
+        const grad = ctx.createLinearGradient(0, by - hh, 0, by);
+        grad.addColorStop(0, hue.top);
+        grad.addColorStop(1, hue.bottom);
+        ctx.fillStyle = grad;
+        drawCup(ctx, topX, by, hw, hh, pinch);
+        ctx.fill();
+        if (b > 0.15) {
+          ctx.fillStyle = hue.hi;
+          ctx.globalAlpha = 0.28 * b;
+          drawCup(ctx, topX - hw * 0.12, by - 1, hw * 0.4, hh * 0.7, pinch);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+      }
+
+      // Fireflies (lighter blend, pulsing)
+      if (scene.lavSprite || scene.goldSprite) {
+        ctx.globalCompositeOperation = "lighter";
+        for (const f of scene.fireflies) {
+          const fx = f.x * w + Math.sin(t * f.sp + f.ph) * w * 0.035 * motion;
+          const fy = f.y * h + Math.cos(t * f.sp * 0.8 + f.ph) * h * 0.025 * motion;
+          const a = p.firefly * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 2.1 + f.ph * 3)));
+          if (a < 0.03 || !scene.goldSprite) continue;
+          ctx.globalAlpha = Math.min(1, a);
+          ctx.drawImage(scene.goldSprite, fx - 7, fy - 7, 14, 14);
+        }
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = 1;
+      }
+
+      // Ambient petals
+      if (!still && now >= scene.nextPetalAt && scene.petals.length < (low ? 14 : 30)) {
+        scene.nextPetalAt = now + 1600 + Math.random() * 1400;
+        scene.petals.push({
+          x: Math.random() * w,
+          y: -8,
+          vx: 0,
+          vy: 22 * (h / 500),
+          life: 0,
+          max: 9,
+          size: 3,
+          rot: Math.random() * 6.28,
+          vr: 1.5,
+          color: Math.random() > 0.5 ? "#E8B4CB" : "#D3C2EE",
+          spark: false,
+        });
+      }
+      if (!still) {
+        scene.petals = scene.petals.filter((pt) => {
+          pt.life += dt;
+          if (!pt.spark) {
+            pt.vy += 14 * dt * (h / 500);
+          }
+          pt.vx *= 0.985;
+          pt.vy *= pt.spark ? 0.97 : 1;
+          pt.x += (pt.vx + Math.sin(t * 1.2 + pt.rot) * 6) * dt;
+          pt.y += pt.vy * dt;
+          pt.rot += pt.vr * dt;
+          return pt.life < pt.max && pt.y < h + 12;
+        });
+      }
+      for (const pt of scene.petals) {
+        const fade = Math.max(0, 1 - pt.life / pt.max);
+        ctx.save();
+        ctx.globalAlpha = fade * (pt.spark ? 1 : 0.9);
+        ctx.translate(pt.x, pt.y);
+        ctx.rotate(pt.rot);
+        ctx.fillStyle = pt.color;
+        if (pt.spark) {
+          ctx.fillRect(-pt.size, -pt.size, pt.size * 2, pt.size * 2);
+        } else {
+          ctx.beginPath();
+          ctx.ellipse(0, 0, pt.size, pt.size * 0.55, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      if (scene.secretPulse > 0 && !still) {
+        scene.secretPulse = Math.max(0, scene.secretPulse - dt * 0.6);
+      }
+    };
+
+    const loop = (now: number) => {
+      scene.raf = 0;
+      if (document.hidden) return;
+      if (!scene.lastFrame || now - scene.lastFrame >= 1000 / fps - 2) draw(now);
+      scene.raf = requestAnimationFrame(loop);
+    };
+    const start = () => {
+      if (reducedRef.current || scene.raf || document.hidden) return;
+      scene.raf = requestAnimationFrame(loop);
+    };
+    const onVisibility = () => {
+      if (document.hidden) {
+        if (scene.raf) cancelAnimationFrame(scene.raf);
+        scene.raf = 0;
+        scene.lastFrame = 0;
+      } else {
+        scene.lastFrame = 0;
+        start();
+      }
+    };
+
+    // Hit-test a tap: the special flower first, then the nearest tulip head.
+    const onPointer = (e: PointerEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const lay = layout(scene.w, scene.h);
+      const c = lay.card;
+      if (x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h) {
+        openSecret(x, y);
+        return;
+      }
+      let best = -1;
+      let bestD = Infinity;
+      lay.tulips.forEach((tu, i) => {
+        const d = Math.hypot(tu.x - x, (tu.headY - 8 * tu.s) - y);
+        const r = 26 * tu.s + 10;
+        if (d < r && d < bestD) {
+          best = i;
+          bestD = d;
+        }
+      });
+      if (best >= 0) bloomTulip(best);
+    };
+
+    const bloomTulip = (i: number) => {
+      const st = scene.tulips[i];
+      st.target = 1;
+      st.openUntil = scene.t + 9;
+      if (reducedRef.current) st.bloom = 1;
+      const tu = layout(scene.w, scene.h).tulips[i];
+      spawnBurst(tu.x, tu.headY, HUES[tu.hue].top, reducedRef.current ? 0 : 12, false);
+      sound.flowerBloom();
+      setNote({ key: Date.now(), text: GARDEN_NOTES[i] });
+      if (reducedRef.current) draw(performance.now(), true);
+      start();
+    };
+
+    const openSecret = (x: number, y: number) => {
+      sound.secretUnlock();
+      scene.secretPulse = 1;
+      spawnBurst(x, y, "#F3E6C8", reducedRef.current ? 0 : 22, true);
+      setSecretKey((k) => k + 1);
+      setSecretOpen(true);
+      if (reducedRef.current) draw(performance.now(), true);
+      start();
+    };
+
+    const ro = new ResizeObserver(() => {
+      resize();
+      start();
+    });
+    actionsRef.current = {
+      bloom: (i: number) => bloomTulip(i),
+      secret: () => {
+        const c = layout(scene.w, scene.h).card;
+        openSecret(c.x + c.w / 2, c.y + c.h / 2);
+      },
+    };
+    ro.observe(container);
+    resize();
+    document.addEventListener("visibilitychange", onVisibility);
+    canvas.addEventListener("pointerdown", onPointer);
+    start();
+
+    return () => {
+      ro.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+      canvas.removeEventListener("pointerdown", onPointer);
+      if (scene.raf) cancelAnimationFrame(scene.raf);
+      sceneRef.current = null;
+      actionsRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Reduced motion: repaint once when the setting changes.
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene) return;
+    if (reduced) {
+      scene.lastFrame = 0;
+      if (scene.raf) cancelAnimationFrame(scene.raf);
+      scene.raf = 0;
     }
-  };
+  }, [reduced]);
+
+  const pixelCells = Array.from({ length: 10 * 14 }, (_, i) => i);
 
   return (
-    <div
-      className="anim-app-open relative flex h-full min-h-0 flex-col overflow-hidden"
-      style={{
-        background:
-          "radial-gradient(circle at 50% 24%, rgba(114, 80, 168, 0.36) 0%, rgba(28, 19, 52, 0.92) 48%, #090612 100%)",
-      }}
-    >
-      {/* Ambient Subtle Pixel Particles & Soft Twilight Lighting */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        <div
-          className="absolute left-1/2 top-[16%] h-64 w-64 -translate-x-1/2 rounded-full blur-3xl transition-opacity duration-700"
-          style={{
-            background:
-              "radial-gradient(circle, rgba(169,146,210,0.42) 0%, rgba(232,180,203,0.2) 48%, transparent 74%)",
-            opacity: secretRevealed ? 0.95 : 0.52,
-          }}
-        />
-        <div
-          className="absolute -left-10 bottom-[22%] h-44 w-44 rounded-full blur-3xl opacity-35"
-          style={{ background: "radial-gradient(circle, #6E85B7 0%, transparent 72%)" }}
-        />
-
-        {GARDEN_PARTICLES.map((p, idx) => (
-          <span
-            key={idx}
-            className="anim-particle absolute h-1 w-1"
-            style={{
-              left: `${p.x}%`,
-              top: `${p.y}%`,
-              backgroundColor: p.color,
-              animationDelay: `${p.delay}s`,
-              animationDuration: `${p.dur}s`,
-              boxShadow: `0 0 8px ${p.color}`,
-            }}
-          />
-        ))}
-
-        <span className="anim-twinkle absolute left-[12%] top-[16%]">
-          <PixelStar size={11} color="#D3C2EE" />
-        </span>
-        <span className="anim-twinkle absolute right-[13%] top-[21%]" style={{ animationDelay: "1.1s" }}>
-          <PixelStar size={12} color="#E8B4CB" />
-        </span>
-        <span className="anim-twinkle absolute right-[10%] bottom-[16%]" style={{ animationDelay: "2s" }}>
-          <PixelStar size={10} color="#9CB2DE" />
-        </span>
-      </div>
-
-      {/* App Header */}
+    <div className="anim-app-open relative flex h-full min-h-0 flex-col overflow-hidden bg-[#090612]">
+      {/* Header */}
       <header className="glass-soft relative z-20 flex shrink-0 items-center justify-between border-x-0 border-t-0 px-3 py-2.5">
         <button
           type="button"
@@ -114,116 +705,97 @@ export function MysteryGardenApp({ onBack }: MysteryGardenAppProps) {
           <ChevronLeft size={16} />
           <span>Home</span>
         </button>
-
         <div className="text-center">
           <h2 className="font-pixel text-[8.5px] tracking-wider text-[#FBF7FE]">MYSTERY GARDEN</h2>
-          <p className="font-vt text-[14px] leading-none text-[#E8B4CB]">
-            {secretRevealed ? "✦ secret bloomed" : "a quiet purple bloom"}
-          </p>
+          <p className="font-vt text-[14px] leading-none text-[#E8B4CB]">{phase}</p>
         </div>
-
         <span className="w-[62px]" aria-hidden="true" />
       </header>
 
+      {/* Living scene */}
+      <div ref={containerRef} className="relative min-h-[240px] flex-1 overflow-hidden">
+        <canvas
+          ref={canvasRef}
+          role="img"
+          aria-label="A living garden under the sky. Tap a flower to bloom it."
+          className="absolute inset-0 block touch-manipulation select-none"
+        />
 
-      {/* Scrollable Garden Experience */}
-      <div className="no-scrollbar relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 pt-4">
-        {/* 1. Still Clickable Purple Flower Stage — COMPLETELY UNOBSTRUCTED */}
-        <div className="flex flex-col items-center">
+        {/* Keyboard and screen-reader access to the flowers */}
+        <div className="sr-only">
+          {TULIPS.map((_, i) => (
+            <button
+              key={i}
+              type="button"
+              onClick={() => actionsRef.current?.bloom(i)}
+            >
+              Bloom flower {i + 1}
+            </button>
+          ))}
           <button
             type="button"
-            onClick={handleFlowerClick}
-            aria-label={
-              secretRevealed
-                ? "Purple tulip — tap to shimmer the secret glow again"
-                : "Purple tulip — tap to reveal the secret message"
-            }
-            className="group relative flex flex-col items-center focus:outline-none"
+            onClick={() => actionsRef.current?.secret()}
           >
-            {/* Delicate nocturnal frame preserving natural image proportions */}
-            <div
-              className={`relative overflow-hidden rounded-[26px] border p-1.5 transition-all duration-700 ${
-                secretRevealed
-                  ? "anim-flower-halo border-[#E8B4CB]/60 bg-[#261842]/75"
-                  : "border-[#D3C2EE]/28 bg-[#18102C]/65 shadow-[0_14px_38px_rgba(4,2,12,0.65)] group-hover:border-[#E8B4CB]/50"
-              }`}
-            >
-              {loading ? (
-                <div className="grid h-56 w-52 place-items-center">
-                  <Loader2 size={22} className="animate-spin text-[#E8B4CB]" />
-                </div>
-              ) : (
-                <img
-                  src={flowerUrl}
-                  alt="Purple tulips kept inside Pocket Garden"
-                  className="block max-h-[265px] w-auto max-w-[265px] rounded-[20px] object-contain transition-transform duration-500 group-active:scale-[0.98]"
-                />
-              )}
-
-              {/* Tiny decorative pixel accents at frame corners (never overlapping center flower) */}
-              <span className="pointer-events-none absolute left-2.5 top-2.5 opacity-85">
-                <PixelStar size={11} color="#F3E6C8" />
-              </span>
-              <span className="pointer-events-none absolute bottom-2.5 right-2.5 opacity-85">
-                <PixelTulip size={12} petal="#C6A6F2" highlight="#F2C6DC" />
-              </span>
-            </div>
-
-            {/* Sparkle pulse when flower is tapped */}
-            {bloomPulse > 0 && (
-              <span
-                key={bloomPulse}
-                className="anim-burst pointer-events-none absolute left-1/2 top-1/2 z-20"
-                aria-hidden="true"
-              >
-                <PixelStar size={24} color="#FFF3CE" />
-              </span>
-            )}
-
-            {/* Gentle tap prompt underneath flower */}
-            <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#D3C2EE]/20 bg-[#1B1231]/70 px-3.5 py-1 font-vt text-[16px] tracking-wide text-[#E8B4CB] backdrop-blur-md transition group-hover:border-[#E8B4CB]/50">
-              <Sparkles size={12} className="text-[#E8B4CB]" />
-              <span>
-                {secretRevealed
-                  ? "the flower holds a secret for you ♡"
-                  : "tap the purple flower gently"}
-              </span>
-            </span>
+            Open the special flower’s secret message
           </button>
         </div>
 
-        {/* 2. Main Message — placed cleanly in the left-middle / lower-middle area, never covering the flower */}
-        <section
-          aria-label="Message from the garden"
-          className="mt-5 mr-4 rounded-2xl rounded-tl-md border border-[#D3C2EE]/22 border-l-[3px] border-l-[#E8B4CB] bg-[#160F29]/72 p-4 backdrop-blur-md shadow-[0_10px_28px_rgba(6,3,16,0.45)]"
-        >
-          <p className="font-hand text-[21px] leading-[1.36] text-[#F7F1FA]">
-            “{MYSTERY_MAIN_MESSAGE}”
-          </p>
-        </section>
-
-        {/* 3. Secret Message — Smooth fade-in + small glowing effect once flower is clicked */}
-        {secretRevealed && (
-          <section
-            ref={secretCardRef}
-            aria-live="polite"
-            aria-label="Revealed secret message"
-            className="anim-fade-soft anim-secret-glow relative mt-4 ml-2 overflow-hidden rounded-3xl border border-[#E8B4CB]/55 bg-gradient-to-br from-[#2B1B4A]/88 via-[#21153B]/90 to-[#1A2142]/88 p-4 backdrop-blur-lg"
+        {/* Secret message: pixel reveal, glowing text, sparkles from the scene */}
+        {secretOpen && (
+          <div
+            key={secretKey}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Secret message"
+            className="anim-fade-soft absolute inset-x-3 bottom-3 z-30 overflow-hidden rounded-3xl border border-[#E8B4CB]/55 bg-gradient-to-br from-[#2B1B4A]/95 via-[#21153B]/95 to-[#1A2142]/95 p-4 shadow-[0_18px_44px_rgba(4,2,12,0.7)] backdrop-blur-lg"
           >
+            {!reducedRef.current && (
+              <div className="pointer-events-none absolute inset-0 grid" style={{ gridTemplateColumns: "repeat(10, 1fr)", gridTemplateRows: "repeat(14, 1fr)" }} aria-hidden="true">
+                {pixelCells.map((i) => (
+                  <span
+                    key={i}
+                    className="anim-pixel-dissolve bg-[#1B1231]"
+                    style={{ animationDelay: `${(((i * 37) % 97) / 97) * 0.9}s` }}
+                  />
+                ))}
+              </div>
+            )}
             <div className="mb-2 flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 font-pixel text-[7px] tracking-widest text-[#F3E6C8]">
                 <PixelStar size={11} color="#F3E6C8" />
                 SECRET MESSAGE
               </span>
-              <PixelHeart size={13} color="#E8B4CB" />
+              <div className="flex items-center gap-2">
+                <PixelHeart size={13} color="#E8B4CB" />
+                <button
+                  type="button"
+                  onClick={() => setSecretOpen(false)}
+                  aria-label="Close secret message"
+                  className="grid h-7 w-7 place-items-center rounded-full bg-white/10 text-[#FBF7FE] transition active:scale-90"
+                >
+                  <X size={14} />
+                </button>
+              </div>
             </div>
-
-            <p className="font-hand text-[22px] leading-[1.35] text-[#FFF8FD] drop-shadow-[0_1px_8px_rgba(232,180,203,0.3)]">
-              {MYSTERY_SECRET_MESSAGE}
-            </p>
-          </section>
+            <p className="anim-glow-text font-hand text-[20px] leading-[1.35] text-[#FFF8FD]">{MYSTERY_SECRET_MESSAGE}</p>
+          </div>
         )}
       </div>
+
+      {/* Note from the garden (default: the main message; tulips replace it) */}
+      <section
+        aria-live="polite"
+        aria-label="Message from the garden"
+        className="relative z-10 shrink-0 border-t border-[#D3C2EE]/15 bg-[#120B20]/90 px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md"
+      >
+        <div className="mb-1.5 flex items-center gap-1.5 text-[#E8B4CB]/80">
+          <Sparkles size={12} />
+          <span className="font-vt text-[15px] leading-none">{note.key === 0 ? "a note for you" : "a note from a flower"}</span>
+        </div>
+        <p key={note.key} className="anim-fade-soft max-h-[30vh] overflow-y-auto font-hand text-[18px] leading-[1.36] text-[#F7F1FA]">
+          “{note.text}”
+        </p>
+      </section>
     </div>
   );
 }

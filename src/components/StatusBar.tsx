@@ -1,5 +1,6 @@
-import { Volume2, VolumeX, Wifi } from "lucide-react";
-import { useNow } from "../hooks/useNow";
+import { useEffect, useState } from "react";
+import { Volume2, VolumeX, Wifi, Zap } from "lucide-react";
+import { useBattery } from "../hooks/useBattery";
 
 interface StatusBarProps {
   showClock: boolean;
@@ -8,21 +9,45 @@ interface StatusBarProps {
   isPlayingMusic: boolean;
 }
 
+/** Local time that refreshes exactly at each minute boundary. */
+function useMinuteClock(): Date {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    let timer = 0;
+    const tick = () => {
+      setNow(new Date());
+      timer = window.setTimeout(tick, 60_000 - (Date.now() % 60_000) + 25);
+    };
+    tick();
+    return () => window.clearTimeout(timer);
+  }, []);
+  return now;
+}
+
 /** Top strip of the phone: time, sound toggle, music indicator, signal, Wi-Fi, battery. */
 export function StatusBar({ showClock, soundEnabled, onToggleSound, isPlayingMusic }: StatusBarProps) {
-  const now = useNow(15_000);
-  const time = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const now = useMinuteClock();
+  const time = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: true });
+  const dateLabel = now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+  const battery = useBattery();
+
+  const pct = battery.percent ?? 0;
+  const low = battery.supported && battery.percent !== null && pct <= 20 && !battery.charging;
+  const fillColor = low ? "#E8B4CB" : battery.charging ? "#F3E6C8" : "#B7E3A8";
 
   return (
     <div className="relative z-40 flex h-7 shrink-0 items-center justify-between bg-[#0D0817]/35 px-4 text-[#F3EAF0] backdrop-blur-sm">
-      <span
+      <time
+        dateTime={now.toISOString()}
+        title={dateLabel}
+        aria-label={`${time}, ${dateLabel}`}
         className={`font-vt text-[17px] leading-none tabular-nums transition-opacity duration-300 ${
           showClock ? "opacity-100" : "opacity-0"
         }`}
         aria-hidden={!showClock}
       >
         {time}
-      </span>
+      </time>
 
       <div className="flex items-center gap-1.5">
         {isPlayingMusic && (
@@ -60,12 +85,41 @@ export function StatusBar({ showClock, soundEnabled, onToggleSound, isPlayingMus
 
         <Wifi size={12} aria-hidden="true" />
 
-        {/* battery */}
-        <span className="flex items-center" aria-hidden="true">
-          <span className="relative flex h-[9px] w-[18px] items-center rounded-[3px] border border-[#F3EAF0]/80 p-[1.5px]">
-            <span className="block h-full w-[78%] rounded-[1px] bg-[#B7E3A8]" />
+        {/* battery: real API values only; no percentage when the platform gives none */}
+        <span
+          className="flex items-center gap-1"
+          role="img"
+          aria-label={
+            battery.supported && battery.percent !== null
+              ? `Battery ${battery.percent} percent${battery.charging ? ", charging" : ""}${low ? ", low" : ""}`
+              : "Battery"
+          }
+        >
+          {battery.supported && battery.percent !== null && (
+            <span className={`font-vt text-[15px] leading-none tabular-nums ${low ? "text-[#E8B4CB]" : "text-[#F3EAF0]/90"}`}>
+              {battery.percent}%
+            </span>
+          )}
+          <span className="flex items-center" aria-hidden="true">
+            <span
+              className={`relative flex h-[9px] w-[18px] items-center rounded-[3px] border p-[1.5px] ${
+                low ? "anim-pixel-blink border-[#E8B4CB]" : "border-[#F3EAF0]/80"
+              }`}
+            >
+              {battery.supported && battery.percent !== null && (
+                <span
+                  className="block h-full rounded-[1px] transition-[width] duration-500"
+                  style={{ width: `${Math.max(4, Math.min(100, pct))}%`, background: fillColor }}
+                />
+              )}
+              {battery.charging && (
+                <span className="pointer-events-none absolute inset-0 grid place-items-center">
+                  <Zap size={8} fill="#F3E6C8" stroke="#24153B" strokeWidth={2} />
+                </span>
+              )}
+            </span>
+            <span className="ml-[1px] h-[4px] w-[2px] rounded-r-sm bg-[#F3EAF0]/80" />
           </span>
-          <span className="ml-[1px] h-[4px] w-[2px] rounded-r-sm bg-[#F3EAF0]/80" />
         </span>
       </div>
     </div>

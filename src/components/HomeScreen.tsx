@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { Download, Lock, Pause, Play, SkipForward } from "lucide-react";
+import { anniversaryInfo, formatDuration } from "../calendar/anniversary";
+import { useNow } from "../hooks/useNow";
 import type { AppId, NowPlayingSummary } from "../types";
 import { sound } from "../sound";
 import { HOLD_NOTE, HOME_GREETING, HOME_GREETING_SUB, STAR_NOTE } from "../content";
-import { PixelLettersIcon, PixelMemoriesIcon, PixelMusicIcon, PixelStar, PixelTulip } from "./PixelArt";
+import { PixelCalendarIcon, PixelLettersIcon, PixelMemoriesIcon, PixelMusicIcon, PixelStar, PixelTulip } from "./PixelArt";
 import { DownloadSheet } from "./DownloadSheet";
 import { detectPlatform } from "../platform";
 
@@ -19,6 +21,7 @@ interface HomeScreenProps {
 
 const TILES: Array<{ id: OpenableApp; label: string; sub: string; tilt: string; lift: string }> = [
   { id: "memories", label: "Memories", sub: "the pictures", tilt: "-2deg", lift: "4px" },
+  { id: "calendar", label: "Calendar", sub: "our days", tilt: "1.4deg", lift: "2px" },
   { id: "letters", label: "Letters", sub: "for you", tilt: "1.6deg", lift: "-4px" },
   { id: "music", label: "Our Songs", sub: "side A", tilt: "1.2deg", lift: "-2px" },
   { id: "mystery", label: "Mystery", sub: "the garden", tilt: "-1.8deg", lift: "6px" },
@@ -107,6 +110,9 @@ export function HomeScreen({ onOpenApp, onLockPhone, memoriesCount, secretLetter
           <p className="mt-1 font-vt text-[16px] leading-none text-[#E7DCEC]">{HOME_GREETING_SUB}</p>
         </div>
 
+        {/* Together-since widget (computed from the anniversary; opens the Calendar) */}
+        <TogetherWidget onOpen={() => openApp("calendar")} />
+
         {/* App grid */}
         <nav aria-label="Phone applications" className="mt-6 grid grid-cols-2 justify-items-center gap-x-4 gap-y-6">
           {TILES.map((tile) => (
@@ -127,6 +133,7 @@ export function HomeScreen({ onOpenApp, onLockPhone, memoriesCount, secretLetter
                   {tile.id === "letters" && <PixelLettersIcon size={44} />}
                   {tile.id === "music" && <PixelMusicIcon size={42} />}
                   {tile.id === "mystery" && <PixelTulip size={40} petal="#C6A6F2" highlight="#F2C6DC" />}
+                  {tile.id === "calendar" && <PixelCalendarIcon size={42} />}
                 </span>
                 {tile.id === "memories" && memoriesCount > 0 && (
                   <span className="absolute -right-2 -top-2 grid h-5 min-w-[20px] place-items-center rounded-full bg-[#F3E6C8] px-1 font-vt text-[14px] leading-none text-[#24153B]">
@@ -269,5 +276,27 @@ export function HomeScreen({ onOpenApp, onLockPhone, memoriesCount, secretLetter
         </button>
       </div>
     </div>
+  );
+}
+
+/** Compact "together since" card. Every value is calculated from the anniversary date. */
+function TogetherWidget({ onOpen }: { onOpen: () => void }) {
+  const now = useNow(60_000);
+  const info = anniversaryInfo(now);
+  const duration = info.totalDays >= 0 ? formatDuration(info.since) : "starts February 25, 2024";
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        sound.tap();
+        onOpen();
+      }}
+      aria-label={`Together since February 25, 2024. ${duration}. Open calendar`}
+      className="glass-panel group mt-3 block w-full rounded-2xl px-4 py-3 text-left transition active:scale-[0.98]"
+    >
+      <span className="block font-pixel text-[7px] tracking-widest text-[#F3E6C8]">TOGETHER SINCE</span>
+      <span className="mt-1.5 block font-hand text-[22px] leading-none text-[#FFF8FD]">February 25, 2024</span>
+      <span className="mt-1 block font-vt text-[17px] leading-none text-[#E8B4CB]">{duration}</span>
+    </button>
   );
 }

@@ -1,4 +1,26 @@
-export type AppId = "home" | "memories" | "letters" | "music" | "mystery";
+export type AppId = "home" | "memories" | "letters" | "music" | "mystery" | "calendar";
+
+/** An imported photo or video in the Gallery (stored in IndexedDB). */
+export interface GalleryMediaRecord {
+  id: string;
+  kind: "photo" | "video";
+  name: string;
+  mimeType: string;
+  /** The original file, stored untouched. */
+  blob: Blob;
+  /** Small JPEG preview (about 640 px on the long side), or null if one couldn't be made. */
+  thumb: Blob | null;
+  width: number;
+  height: number;
+  /** Seconds, videos only. */
+  duration: number | null;
+  size: number;
+  /** name|size|lastModified, used to skip re-importing the same file. */
+  fingerprint: string;
+  /** File's own last-modified time (ms), used for ordering. */
+  takenAt: number | null;
+  createdAt: number;
+}
 
 export interface MemoryRecord {
   id: string;

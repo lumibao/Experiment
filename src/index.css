@@ -19,6 +19,9 @@ html,
 body,
 #root {
   height: 100%;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
   margin: 0;
   padding: 0;
   background-color: #090710;
@@ -340,4 +343,65 @@ input[type="range"].pg-slider::-moz-range-thumb {
 .anim-viewer-zoom { animation: viewerZoom 0.35s ease-out both; }
 @media (prefers-reduced-motion: reduce) {
   .anim-photo-in, .anim-viewer-zoom { animation: none; }
+}
+
+/* ===== Gallery: pixel opening for videos, photo viewer, and pixel loader ===== */
+@keyframes pixelDissolve {
+  0% { opacity: 1; transform: scale(1); }
+  70% { opacity: 1; transform: scale(1.02); }
+  100% { opacity: 0; transform: scale(0.15); }
+}
+.anim-pixel-dissolve { animation: pixelDissolve 0.55s steps(4, end) forwards; }
+
+@keyframes pixelBlink {
+  0%, 100% { opacity: 0.15; }
+  50% { opacity: 1; }
+}
+.anim-pixel-blink { animation: pixelBlink 0.9s steps(2, end) infinite; }
+
+@keyframes pixelPlay {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(2px); }
+}
+.anim-pixel-play { animation: pixelPlay 1.2s steps(2, end) infinite; }
+
+@keyframes tileIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.anim-tile-in { animation: tileIn 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-pixel-dissolve, .anim-pixel-blink, .anim-pixel-play, .anim-tile-in { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+}
+
+/* Mystery Garden: glowing text for the secret message */
+@keyframes textGlow {
+  0%, 100% { text-shadow: 0 0 6px rgba(232, 180, 203, 0.25); }
+  50% { text-shadow: 0 0 14px rgba(232, 180, 203, 0.65), 0 0 2px rgba(255, 248, 253, 0.6); }
+}
+.anim-glow-text { animation: textGlow 3.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .anim-glow-text { animation: none; }
+}
+
+/* Calendar: selected-date pulse */
+@keyframes selectPulse {
+  0% { box-shadow: 0 0 0 0 rgba(232, 180, 203, 0.7); }
+  100% { box-shadow: 0 0 0 12px rgba(232, 180, 203, 0); }
+}
+.anim-select-pulse { animation: selectPulse 0.7s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .anim-select-pulse { animation: none; }
+}
+
+/* iOS standalone (home-screen web app): keep content clear of the notch, the
+   rounded corners, and the home indicator. Browsers without these insets get 0. */
+@media (display-mode: standalone) {
+  .pg-root {
+    padding-top: env(safe-area-inset-top);
+    padding-right: env(safe-area-inset-right);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+  }
 }

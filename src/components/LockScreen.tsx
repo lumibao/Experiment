@@ -29,7 +29,7 @@ export function LockScreen({ greeting, onUpdateGreeting, onUnlock, nowPlaying }:
   const [draft, setDraft] = useState(greeting);
   const swipeStartY = useRef<number | null>(null);
 
-  const clock = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const clock = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: true });
   const date = now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
 
   const unlock = () => {

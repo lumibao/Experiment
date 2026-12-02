@@ -1,6 +1,7 @@
 import {
   DEFAULT_LETTERS,
   DEFAULT_SETTINGS,
+  GalleryMediaRecord,
   LettersState,
   MemoryRecord,
   PhoneSettings,
@@ -11,12 +12,15 @@ import {
 } from "./types";
 
 const DB_NAME = "PocketGardenVirtualPhoneDB";
-const DB_VERSION = 1;
+// v1: memories, audioTracks, trackCovers, mysteryFlower
+// v2: galleryMedia (imported photos and videos). Existing stores are kept as they are.
+const DB_VERSION = 2;
 
 const STORE_MEMORIES = "memories";
 const STORE_AUDIO = "audioTracks";
 const STORE_COVERS = "trackCovers";
 const STORE_FLOWER = "mysteryFlower";
+const STORE_GALLERY = "galleryMedia";
 
 const LS_LETTERS_KEY = "pocket_garden_letters_v2";
 const LS_SETTINGS_KEY = "pocket_garden_settings_v2";
@@ -48,6 +52,10 @@ function openDB(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains(STORE_FLOWER)) {
         db.createObjectStore(STORE_FLOWER, { keyPath: "id" });
+      }
+      if (!db.objectStoreNames.contains(STORE_GALLERY)) {
+        const gallery = db.createObjectStore(STORE_GALLERY, { keyPath: "id" });
+        gallery.createIndex("fingerprint", "fingerprint", { unique: false });
       }
     };
 
@@ -105,6 +113,28 @@ export async function updateMemoryMeta(
 
 export async function deleteMemory(id: string): Promise<void> {
   await runTx(STORE_MEMORIES, "readwrite", (store) => store.delete(id));
+}
+
+/* ==================== GALLERY MEDIA (IndexedDB, v2) ==================== */
+
+/** Every imported photo or video, as an untouched Blob plus a small thumbnail. */
+export async function getGalleryMedia(): Promise<GalleryMediaRecord[]> {
+  const items = await runTx<GalleryMediaRecord[]>(STORE_GALLERY, "readonly", (store) => store.getAll());
+  return items.sort((a, b) => (b.takenAt ?? b.createdAt) - (a.takenAt ?? a.createdAt));
+}
+
+export async function putGalleryMedia(record: GalleryMediaRecord): Promise<void> {
+  await runTx(STORE_GALLERY, "readwrite", (store) => store.put(record));
+}
+
+export async function deleteGalleryMedia(id: string): Promise<void> {
+  await runTx(STORE_GALLERY, "readwrite", (store) => store.delete(id));
+}
+
+/** Fingerprints (name|size|lastModified) of everything already imported, used to skip duplicates. */
+export async function getGalleryFingerprints(): Promise<Set<string>> {
+  const items = await runTx<GalleryMediaRecord[]>(STORE_GALLERY, "readonly", (store) => store.getAll());
+  return new Set(items.map((item) => item.fingerprint));
 }
 
 /* ==================== AUDIO TRACKS (IndexedDB) ==================== */
