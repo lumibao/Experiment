@@ -24,6 +24,7 @@ import { MysteryGardenApp } from "./apps/MysteryGardenApp";
 import { CalendarApp } from "./calendar/CalendarApp";
 import { MessengerApp } from "./messenger/MessengerApp";
 import { PixelCameraApp } from "./camera/PixelCameraApp";
+import { PixelArcadeApp } from "./arcade/ArcadeApp";
 
 /**
  * Device gate. Native app shells and iPhone/iPad browsers get the phone.
@@ -293,6 +294,8 @@ function PhoneApp() {
                 <CalendarApp onBack={() => setActiveApp("home")} />
               ) : activeApp === "messenger" ? (
                 <MessengerApp onBack={() => setActiveApp("home")} />
+              ) : activeApp === "arcade" ? (
+                <PixelArcadeApp onBack={() => setActiveApp("home")} />
               ) : activeApp === "camera" ? (
                 <PixelCameraApp onBack={() => setActiveApp("home")} onOpenGallery={() => setActiveApp("memories")} />
               ) : (
