@@ -53,8 +53,8 @@ export function AdventureApp({ onBack }: AdventureAppProps) {
     const el = stageRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(() => {
-      const r = el.getBoundingClientRect();
-      const k = Math.min(r.width / VIEW_W, r.height / VIEW_H);
+      // Layout size, not the transformed rect: the app-open animation scales the phone briefly.
+      const k = Math.min(el.clientWidth / VIEW_W, el.clientHeight / VIEW_H);
       if (k > 0) setFit({ w: Math.floor(VIEW_W * k), h: Math.floor(VIEW_H * k) });
     });
     ro.observe(el);
@@ -356,7 +356,7 @@ export function AdventureApp({ onBack }: AdventureAppProps) {
       onPointerCancel={release(dir)}
       onLostPointerCapture={release(dir)}
       onContextMenu={(e) => e.preventDefault()}
-      className="grid h-[38px] w-[38px] touch-none select-none place-items-center rounded-xl border border-white/20 bg-[#08060F]/60 text-[#FBF7FE] transition active:scale-95 active:bg-[#6E55A0]/70"
+      className="grid h-[34px] w-[34px] touch-none select-none place-items-center rounded-xl border border-white/20 bg-[#08060F]/60 text-[#FBF7FE] transition active:scale-95 active:bg-[#6E55A0]/70"
     >
       {icon}
     </button>
@@ -364,7 +364,7 @@ export function AdventureApp({ onBack }: AdventureAppProps) {
 
   return (
     <div className="anim-app-open relative flex h-full min-h-0 flex-col overflow-hidden bg-[#08060F]">
-      <div className="flex min-h-0 flex-1 items-stretch justify-center px-2 py-1.5">
+      <div className="flex min-h-0 flex-1 items-stretch gap-2 px-2 py-1.5">
         <div ref={stageRef} className="flex min-h-0 min-w-0 flex-1 items-center justify-center">
           <div className="relative" style={{ width: fit.w, height: fit.h }}>
             <canvas
@@ -377,50 +377,46 @@ export function AdventureApp({ onBack }: AdventureAppProps) {
               style={{ imageRendering: "pixelated" }}
             />
 
-            {/* D-pad: the only movement control. Hidden while dialogue or the menu is open. */}
-            {interactive && (
-              <div className="absolute bottom-7 left-2 grid grid-cols-3 grid-rows-3 gap-1" role="group" aria-label="D-pad">
-                <span />
-                {dpadBtn("up", <ChevronUp size={18} />, "up")}
-                <span />
-                {dpadBtn("left", <ChevronLeft size={18} />, "left")}
-                <span />
-                {dpadBtn("right", <ChevronRight size={18} />, "right")}
-                <span />
-                {dpadBtn("down", <ChevronDown size={18} />, "down")}
-                <span />
-              </div>
-            )}
-
-            {interactive && (
-              <div className="absolute bottom-7 right-2 flex flex-col items-end gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    sound.tap();
-                    if (persist(game)) {
-                      game.toast = { text: "Game saved.", t: 2 };
-                      game.dirty = true;
-                      redraw();
-                    }
-                  }}
-                  className="flex h-8 items-center gap-1 rounded-lg border border-white/20 bg-[#08060F]/60 px-2.5 text-[11px] font-semibold text-[#FBF7FE] transition active:scale-95"
-                >
-                  <Save size={12} /> Save
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    sound.tap();
-                    setPaused(true);
-                  }}
-                  className="h-8 rounded-lg border border-white/20 bg-[#08060F]/60 px-2.5 text-[11px] font-semibold text-[#FBF7FE] transition active:scale-95"
-                >
-                  Menu
-                </button>
-              </div>
-            )}
-
+          <div className={`absolute bottom-2 left-2 z-10 rounded-2xl bg-[#08060F]/45 p-1 ${interactive ? "" : "invisible"}`} aria-hidden={!interactive}>
+            {/* D-pad: the only movement control. Sits beside the view, never over it. */}
+            <div className="grid grid-cols-3 grid-rows-3 gap-1" role="group" aria-label="D-pad">
+              <span />
+              {dpadBtn("up", <ChevronUp size={18} />, "up")}
+              <span />
+              {dpadBtn("left", <ChevronLeft size={18} />, "left")}
+              <span />
+              {dpadBtn("right", <ChevronRight size={18} />, "right")}
+              <span />
+              {dpadBtn("down", <ChevronDown size={18} />, "down")}
+              <span />
+            </div>
+          </div>
+          <div className={`absolute bottom-2 right-2 z-10 flex flex-col items-end gap-1.5 ${interactive ? "" : "invisible"}`} aria-hidden={!interactive}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.tap();
+                      if (persist(game)) {
+                        game.toast = { text: "Game saved.", t: 2 };
+                        game.dirty = true;
+                        redraw();
+                      }
+                    }}
+                    className="flex h-8 items-center gap-1 rounded-lg border border-white/20 bg-[#08060F]/60 px-2.5 text-[11px] font-semibold text-[#FBF7FE] transition active:scale-95"
+                  >
+                    <Save size={12} /> Save
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.tap();
+                      setPaused(true);
+                    }}
+                    className="h-8 rounded-lg border border-white/20 bg-[#08060F]/60 px-2.5 text-[11px] font-semibold text-[#FBF7FE] transition active:scale-95"
+                  >
+                    Menu
+                  </button>
+          </div>
             {game.dialogue && !game.ending && !paused && (
               <div
                 role="dialog"
