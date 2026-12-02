@@ -1,152 +1,78 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, X, Calendar, Crown, Swords, Heart, RotateCcw, Flame, Check } from "lucide-react";
-import { MemoryViewItem } from "../types";
-import { PixelHeart } from "../components/PixelArt";
+import { useEffect, useRef, useState } from "react";
+import { ChevronLeft, Play, Plus, AlertCircle, X, Loader2 } from "lucide-react";
+import { deleteGalleryMedia, deleteMemory } from "../storage";
+import { importGalleryFiles, type ImportProgress, type ImportSummary } from "../gallery/media";
+import { useGallery, type GalleryItem } from "../gallery/useGallery";
+import { MediaViewer } from "../gallery/MediaViewer";
+import { PixelMemoriesIcon } from "../components/PixelArt";
 import { sound } from "../sound";
-import { SEED_PHOTOS, loadCompetition, saveCompetition, CompetitionState } from "../gallerySeed";
 
 interface MemoriesAppProps {
   onBack: () => void;
   onCountChange: (count: number) => void;
 }
 
-type Mode = "gallery" | "competition";
-
-/**
- * The ten photos bundled with the app (public/assets/images/photo-01 … photo-10).
- * Nothing is uploaded, stored, or generated. Images keep their own aspect ratio.
- */
-const PHOTOS: MemoryViewItem[] = SEED_PHOTOS.map((s) => ({
-  id: s.id,
-  name: s.file,
-  url: `${import.meta.env.BASE_URL}assets/images/${s.file}`,
-  caption: s.caption,
-  date: s.date,
-  createdAt: 0,
-  builtin: true,
-}));
-
-const SWIPE_PX = 50;
-
 export function MemoriesApp({ onBack, onCountChange }: MemoriesAppProps) {
-  const items = PHOTOS;
-  const [mode, setMode] = useState<Mode>("gallery");
-  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  const { items, loading, error, reload } = useGallery();
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<GalleryItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [progress, setProgress] = useState<ImportProgress | null>(null);
+  const [result, setResult] = useState<ImportSummary | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [loaded, setLoaded] = useState<Record<string, boolean>>({});
+  const fileInput = useRef<HTMLInputElement>(null);
+  const resultTimer = useRef<number | null>(null);
 
-  const touchStartX = useRef<number | null>(null);
-
-  // Competition
-  const [comp, setComp] = useState<CompetitionState>(() => loadCompetition());
-  const [pair, setPair] = useState<[MemoryViewItem, MemoryViewItem] | null>(null);
-  const [picked, setPicked] = useState<string | "both" | null>(null);
-
+  // The Home screen badge counts everything the Gallery shows.
   useEffect(() => {
     onCountChange(items.length);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items.length, onCountChange]);
+
+  useEffect(() => {
+    return () => {
+      if (resultTimer.current) window.clearTimeout(resultTimer.current);
+    };
   }, []);
 
-  // Viewer keyboard support
-  useEffect(() => {
-    if (viewerIndex === null) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setViewerIndex(null);
-      if (e.key === "ArrowRight") navigateViewer(1);
-      if (e.key === "ArrowLeft") navigateViewer(-1);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [viewerIndex]);
-
-  // Pick a new random pair, avoiding an immediate repeat.
-  const pickPair = (pool: MemoryViewItem[], avoid?: [string, string] | null) => {
-    if (pool.length < 2) return null;
-    for (let tries = 0; tries < 20; tries++) {
-      const a = pool[Math.floor(Math.random() * pool.length)];
-      const b = pool[Math.floor(Math.random() * pool.length)];
-      if (b.id === a.id) continue;
-      if (avoid && ((avoid[0] === a.id && avoid[1] === b.id) || (avoid[0] === b.id && avoid[1] === a.id))) continue;
-      return [a, b] as [MemoryViewItem, MemoryViewItem];
-    }
-    return [pool[0], pool[1]] as [MemoryViewItem, MemoryViewItem];
-  };
-
-  useEffect(() => {
-    if (mode === "competition" && items.length >= 2 && !pair) setPair(pickPair(items, comp.lastPair));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode]);
-
-  const updateComp = (next: CompetitionState) => {
-    setComp(next);
-    saveCompetition(next);
-  };
-
-  const vote = (winnerId: string | "both") => {
-    if (!pair || picked) return;
+  const handleFiles = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    const list = Array.from(files);
+    if (fileInput.current) fileInput.current.value = ""; // allow picking the same file again later
     sound.unlock();
-    const [a, b] = pair;
-    let next: CompetitionState;
-    if (winnerId === "both") {
-      next = {
-        ...comp,
-        draws: { ...comp.draws, [a.id]: (comp.draws[a.id] ?? 0) + 1, [b.id]: (comp.draws[b.id] ?? 0) + 1 },
-        totalRounds: comp.totalRounds + 1,
-        lastPair: [a.id, b.id],
-      };
-    } else {
-      const streak = comp.streak + 1;
-      next = {
-        ...comp,
-        wins: { ...comp.wins, [winnerId]: (comp.wins[winnerId] ?? 0) + 1 },
-        totalRounds: comp.totalRounds + 1,
-        streak,
-        bestStreak: Math.max(comp.bestStreak, streak),
-        lastPair: [a.id, b.id],
-      };
+    setResult(null);
+    setNotice(null);
+    setProgress({ done: 0, total: list.length, currentName: list[0].name });
+    try {
+      const summary = await importGalleryFiles(list, (p) => setProgress(p));
+      setResult(summary);
+      await reload();
+    } catch {
+      setNotice("Couldn't add these files. Check that this phone has free storage, then try again.");
+    } finally {
+      setProgress(null);
+      if (resultTimer.current) window.clearTimeout(resultTimer.current);
+      resultTimer.current = window.setTimeout(() => setResult(null), 4200);
     }
-    updateComp(next);
-    setPicked(winnerId);
-    setTimeout(() => {
-      setPicked(null);
-      setPair(pickPair(items, next.lastPair));
-    }, 1100);
   };
 
-  const resetCompetition = () => {
-    sound.tap();
-    const fresh: CompetitionState = { wins: {}, draws: {}, totalRounds: 0, lastPair: null, streak: 0, bestStreak: 0 };
-    updateComp(fresh);
-    setPicked(null);
-    setPair(pickPair(items));
-  };
-
-  const leaderboard = useMemo(
-    () =>
-      [...items]
-        .map((it) => {
-          const w = comp.wins[it.id] ?? 0;
-          const d = comp.draws[it.id] ?? 0;
-          return { item: it, wins: w, draws: d, score: w + d * 0.5 };
-        })
-        .sort((x, y) => y.score - x.score || y.wins - x.wins),
-    [items, comp]
-  );
-  const champion = leaderboard.length && leaderboard[0].score > 0 ? leaderboard[0] : null;
-
-  const openViewer = (index: number) => {
-    sound.tap();
-    setViewerIndex(index);
-  };
-  const navigateViewer = (dir: -1 | 1) => {
-    setViewerIndex((cur) => {
-      if (cur === null) return cur;
+  const confirmDelete = async () => {
+    if (!pendingDelete || !pendingDelete.recordId) return;
+    setDeleting(true);
+    try {
+      if (pendingDelete.origin === "legacy") await deleteMemory(pendingDelete.recordId);
+      else await deleteGalleryMedia(pendingDelete.recordId);
       sound.tap();
-      return (cur + dir + items.length) % items.length;
-    });
+      setPendingDelete(null);
+      setOpenIndex(null);
+      await reload();
+    } catch {
+      setNotice("Couldn't delete this item. It's still here, so you can try again.");
+      setPendingDelete(null);
+    } finally {
+      setDeleting(false);
+    }
   };
-
-  const viewerItem = viewerIndex !== null ? items[viewerIndex] : null;
 
   return (
     <div className="anim-app-open relative flex h-full min-h-0 flex-col bg-gradient-to-b from-[#130D22] via-[#1B1330] to-[#0E0A19]">
@@ -164,278 +90,161 @@ export function MemoriesApp({ onBack, onCountChange }: MemoriesAppProps) {
           <ChevronLeft size={16} />
           <span>Home</span>
         </button>
-        <div className="text-center">
-          <h2 className="font-pixel text-[9px] tracking-wider text-[#FBF7FE]">MEMORIES</h2>
-          <p className="font-vt text-[14px] leading-none text-[#E8B4CB]">
-            {items.length} photos kept
-          </p>
-        </div>
+        <h2 className="font-pixel text-[9px] tracking-wider text-[#FBF7FE]">MEMORIES</h2>
         <span className="w-[62px]" aria-hidden="true" />
       </header>
 
-      {/* Mode toggle */}
-      <div className="flex shrink-0 gap-2 px-3 pt-2.5" role="tablist" aria-label="Memories view">
-        {(
-          [
-            { id: "gallery", label: "Gallery", icon: <Heart size={12} /> },
-            { id: "competition", label: "Compare", icon: <Swords size={12} /> },
-          ] as const
-        ).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={mode === tab.id}
-            onClick={() => {
-              sound.tap();
-              setMode(tab.id);
-            }}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-2xl border px-3 py-2 text-[12px] font-semibold transition active:scale-95 ${
-              mode === tab.id
-                ? "border-[#E8B4CB]/55 bg-gradient-to-r from-[#5D418A] to-[#8C64AE] text-white shadow-[0_6px_18px_rgba(140,100,174,0.35)]"
-                : "border-white/10 bg-white/5 text-[#C6B3D8] hover:bg-white/10"
-            }`}
-          >
-            {tab.icon}
-            {tab.label}
+      {/* Status and messages */}
+      {(error || notice) && (
+        <div role="alert" className="mx-3 mt-2 flex items-center gap-2 rounded-xl border border-[#E8B4CB]/40 bg-[#3B1E38]/85 px-3 py-2 text-[11.5px] leading-snug text-[#FCEBF4]">
+          <AlertCircle size={14} className="shrink-0 text-[#E8B4CB]" />
+          <span className="flex-1">{notice ?? error}</span>
+          <button type="button" onClick={() => setNotice(null)} aria-label="Dismiss message">
+            <X size={13} />
           </button>
-        ))}
-      </div>
+        </div>
+      )}
 
-      <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
-        {mode === "gallery" ? (
-          /* ================= GALLERY (columns keep each photo's own shape) ================= */
-          <div className="columns-2 gap-2.5">
-            {items.map((photo, index) => (
-              <button
-                key={photo.id}
-                type="button"
-                onClick={() => openViewer(index)}
-                aria-label={`Open photo ${index + 1}: ${photo.caption}`}
-                className="anim-photo-in group mb-2.5 block w-full break-inside-avoid overflow-hidden rounded-2xl border border-white/12 bg-[#140D26] text-left shadow-[0_8px_22px_rgba(4,2,12,0.45)] transition duration-300 hover:-translate-y-0.5 hover:border-[#E8B4CB]/50 active:scale-[0.97]"
-                style={{ animationDelay: `${Math.min(index, 9) * 0.07}s` }}
-              >
-                <div className="relative">
-                  {!loaded[photo.id] && <div className="aspect-[3/4] w-full animate-pulse bg-[#241A3D]" />}
-                  <img
-                    src={photo.url}
-                    alt={photo.caption}
-                    loading="lazy"
-                    decoding="async"
-                    onLoad={() => setLoaded((prev) => ({ ...prev, [photo.id]: true }))}
-                    className={`block h-auto w-full transition duration-500 group-hover:scale-[1.02] ${loaded[photo.id] ? "opacity-100" : "absolute inset-0 opacity-0"}`}
-                  />
-                  <span className="absolute left-1.5 top-1.5 rounded-full bg-black/55 px-1.5 py-0.5 font-vt text-[12px] text-[#F3E6C8] backdrop-blur">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                </div>
-                <div className="px-2.5 pb-2 pt-1.5">
-                  <p className="font-hand line-clamp-2 text-[15px] leading-tight text-[#FBF7FE]">{photo.caption}</p>
-                  <p className="mt-0.5 flex items-center gap-1 text-[9.5px] text-[#A992D2]">
-                    <Calendar size={9} />
-                    <span>{formatDateNice(photo.date)}</span>
-                  </p>
-                </div>
-              </button>
-            ))}
+      {progress && (
+        <div role="status" className="anim-fade-soft absolute left-1/2 top-[64px] z-20 flex -translate-x-1/2 items-center gap-2 rounded-full border border-[#E8B4CB]/35 bg-[#1E1436]/95 px-3.5 py-1.5 text-[11.5px] text-[#FBF7FE] shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
+          <Loader2 size={13} className="animate-spin text-[#E8B4CB]" />
+          <span className="tabular-nums">
+            Adding {Math.min(progress.done + 1, progress.total)} of {progress.total}
+          </span>
+        </div>
+      )}
+      {!progress && result && (
+        <div role="status" className="anim-fade-soft absolute left-1/2 top-[64px] z-20 flex -translate-x-1/2 items-center gap-2 rounded-full border border-[#F3E6C8]/35 bg-[#1E1436]/95 px-3.5 py-1.5 text-[11.5px] text-[#FBF7FE] shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
+          <span>
+            {result.added > 0 ? `Added ${result.added}` : "Nothing new"}
+            {result.skippedDuplicates > 0 ? ` · ${result.skippedDuplicates} already here` : ""}
+            {result.failed.length > 0 ? ` · ${result.failed.length} couldn't be added` : ""}
+          </span>
+        </div>
+      )}
+
+      {/* Gallery body */}
+      <div className="no-scrollbar relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 pb-24 pt-2.5">
+        {loading && items.length === 0 ? (
+          <div className="flex h-full items-center justify-center">
+            <Loader2 size={22} className="animate-spin text-[#E8B4CB]" />
+          </div>
+        ) : items.length === 0 ? (
+          <div className="flex h-full flex-col items-center justify-center text-center">
+            <div className="grid h-20 w-20 place-items-center rounded-2xl border border-[#D3C2EE]/25 bg-[#25193F]">
+              <PixelMemoriesIcon size={46} />
+            </div>
           </div>
         ) : (
-          /* ================= COMPARE ================= */
-          <div className="space-y-4 pb-4">
-            <div className="glass-panel flex items-center justify-between rounded-2xl px-3 py-2 text-[11px] text-[#D3C2EE]">
-              <span className="flex items-center gap-1">
-                <Swords size={12} className="text-[#E8B4CB]" /> Round {comp.totalRounds + 1}
-              </span>
-              <span className="flex items-center gap-1">
-                <Flame size={12} className="text-[#F3E6C8]" /> Streak {comp.streak} · Best {comp.bestStreak}
-              </span>
-              <button
-                type="button"
-                onClick={resetCompetition}
-                aria-label="Reset competition scores"
-                className="flex items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-[10px] hover:bg-white/20"
-              >
-                <RotateCcw size={11} /> Reset
-              </button>
-            </div>
-
-            <div className="text-center">
-              <p className="font-hand text-[26px] leading-tight text-[#FBF7FE]">they're both good… so pick one ♡</p>
-              <p className="font-vt text-[15px] text-[#C6B3D8]">tap the photo you love more — or say both good</p>
-            </div>
-
-            {pair && (
-              <div className="relative space-y-3">
-                {pair.map((photo, i) => {
-                  const w = comp.wins[photo.id] ?? 0;
-                  const d = comp.draws[photo.id] ?? 0;
-                  const isWinner = picked === photo.id;
-                  const isLoser = picked !== null && picked !== "both" && picked !== photo.id;
-                  return (
-                    <button
-                      key={photo.id}
-                      type="button"
-                      onClick={() => vote(photo.id)}
-                      disabled={!!picked}
-                      aria-label={`Vote for photo: ${photo.caption}`}
-                      className={`glass-panel group relative w-full overflow-hidden rounded-3xl p-2 text-left transition active:scale-[0.98] ${
-                        isWinner
-                          ? "border-[#F3E6C8] shadow-[0_0_28px_rgba(243,230,200,0.45)]"
-                          : isLoser
-                          ? "opacity-45"
-                          : "hover:border-[#E8B4CB]"
+          <div className="columns-2 gap-2.5">
+            {items.map((item, index) => {
+              const isVideo = item.kind === "video";
+              const showLoadedState = loaded[item.key];
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => {
+                    sound.tap();
+                    setOpenIndex(index);
+                  }}
+                  aria-label={isVideo ? "Play video" : "Open photo"}
+                  className="anim-tile-in group relative mb-2.5 block w-full break-inside-avoid overflow-hidden rounded-[18px] border border-white/10 bg-[#140D26] shadow-[0_8px_22px_rgba(4,2,12,0.45)] transition duration-300 hover:-translate-y-0.5 hover:border-[#E8B4CB]/45 active:scale-[0.97]"
+                  style={{ animationDelay: `${Math.min(index, 11) * 0.05}s` }}
+                >
+                  {!showLoadedState && <div className="aspect-[3/4] w-full animate-pulse bg-[#241A3D]" />}
+                  {isVideo && !item.preview ? (
+                    <video
+                      src={`${item.src}#t=0.1`}
+                      preload="metadata"
+                      muted
+                      playsInline
+                      onLoadedData={() => setLoaded((p) => ({ ...p, [item.key]: true }))}
+                      className={`block h-auto w-full object-cover ${showLoadedState ? "" : "absolute inset-0 opacity-0"}`}
+                      style={{ aspectRatio: "16 / 10" }}
+                    />
+                  ) : (
+                    <img
+                      src={item.preview ?? item.src}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      onLoad={() => setLoaded((p) => ({ ...p, [item.key]: true }))}
+                      className={`block h-auto w-full transition duration-500 group-hover:scale-[1.02] ${
+                        showLoadedState ? "opacity-100" : "absolute inset-0 opacity-0"
                       }`}
-                    >
-                      <div className="relative w-full overflow-hidden rounded-2xl bg-[#0B0814]">
-                        <img src={photo.url} alt={photo.caption} className="block h-auto max-h-[52vh] w-full object-contain" />
-                        <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 font-vt text-[14px] text-[#F3E6C8] backdrop-blur">
-                          🏆 {w} wins
-                        </span>
-                        {isWinner && (
-                          <span className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-[#F3E6C8] text-[#24153B]">
-                            <Check size={16} />
-                          </span>
-                        )}
-                      </div>
-                      <p className="font-hand px-1 pt-2 text-[20px] leading-tight text-[#FBF7FE]">{photo.caption}</p>
-                      <p className="px-1 pb-1 text-[10px] text-[#A992D2]">
-                        {formatDateNice(photo.date)} · {d} both-good
-                      </p>
-                      {i === 0 && (
-                        <span className="absolute left-1/2 top-full z-10 grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-[#170F26] bg-gradient-to-br from-[#E8B4CB] to-[#A992D2] font-pixel text-[9px] text-[#140C24] shadow">
-                          VS
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={() => vote("both")}
-              disabled={!!picked}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-[#E8B4CB]/50 bg-[#2A1D45]/70 py-3 text-[13px] font-semibold text-[#F2C6DC] transition hover:bg-[#3A2961] disabled:opacity-50"
-            >
-              <Heart size={15} className="text-[#E8B4CB]" fill="#E8B4CB" /> Both good — give them both a point
-            </button>
-
-            <div className="glass-panel rounded-3xl p-3">
-              <h3 className="flex items-center gap-2 font-pixel text-[8px] tracking-widest text-[#F3E6C8]">
-                <Crown size={13} /> LEADERBOARD
-              </h3>
-              <div className="mt-2 space-y-1.5">
-                {leaderboard.map(({ item, wins, draws, score }, idx) => (
-                  <div
-                    key={item.id}
-                    className={`flex items-center gap-2.5 rounded-2xl px-2.5 py-2 ${
-                      idx === 0 && score > 0 ? "border border-[#F3E6C8]/50 bg-[#3A2A14]/60" : "bg-white/5"
-                    }`}
-                  >
-                    <span className="w-6 text-center font-vt text-[18px] text-[#C6B3D8]">
-                      {idx === 0 && score > 0 ? "👑" : `${idx + 1}`}
+                    />
+                  )}
+                  {isVideo && (
+                    <span className="absolute bottom-2 right-2 grid h-7 w-7 place-items-center rounded-full bg-black/55 text-[#FBF7FE] backdrop-blur">
+                      <Play size={12} className="ml-0.5" />
                     </span>
-                    <img src={item.url} alt="" className="h-9 w-9 shrink-0 rounded-lg object-cover" />
-                    <span className="min-w-0 flex-1">
-                      <span className="font-hand block truncate text-[18px] leading-tight text-[#FBF7FE]">{item.caption}</span>
-                      <span className="text-[10px] text-[#A992D2]">
-                        {wins} wins · {draws} both-good
-                      </span>
-                    </span>
-                    <span className="font-vt text-[16px] text-[#F3E6C8]">{score.toFixed(1)} pts</span>
-                  </div>
-                ))}
-              </div>
-              {champion && (
-                <p className="font-hand mt-2 text-center text-[19px] text-[#F3E6C8]">
-                  current champion: “{champion.item.caption}” ♡
-                </p>
-              )}
-            </div>
+                  )}
+                </button>
+              );
+            })}
           </div>
         )}
       </div>
 
-      {/* Full-screen viewer */}
-      {viewerItem && viewerIndex !== null && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Photo ${viewerIndex + 1} of ${items.length}`}
-          className="anim-viewer-zoom absolute inset-0 z-30 flex flex-col bg-[#05030A]/97 backdrop-blur-sm"
-          onTouchStart={(e) => {
-            touchStartX.current = e.touches[0]?.clientX ?? null;
-          }}
-          onTouchEnd={(e) => {
-            const start = touchStartX.current;
-            touchStartX.current = null;
-            const end = e.changedTouches[0]?.clientX;
-            if (start === null || end === undefined) return;
-            if (end - start > SWIPE_PX) navigateViewer(-1);
-            else if (start - end > SWIPE_PX) navigateViewer(1);
-          }}
-        >
-          <div className="flex shrink-0 items-center justify-between px-3 pb-2 pt-3">
-            <span className="font-vt text-[16px] text-[#F3E6C8]">
-              {viewerIndex + 1} / {items.length}
-            </span>
-            <button
-              type="button"
-              onClick={() => setViewerIndex(null)}
-              aria-label="Close photo"
-              className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-[#FBF7FE] transition hover:bg-white/20 active:scale-90"
-            >
-              <X size={18} />
-            </button>
-          </div>
+      {/* Discreet floating add button */}
+      <button
+        type="button"
+        onClick={() => fileInput.current?.click()}
+        disabled={progress !== null}
+        aria-label="Add photos or videos"
+        className="absolute bottom-5 right-4 z-20 grid h-12 w-12 place-items-center rounded-full border border-[#E8B4CB]/45 bg-gradient-to-br from-[#5D418A] to-[#8C64AE] text-white shadow-[0_8px_24px_rgba(93,65,138,0.55)] transition hover:brightness-110 active:scale-90 disabled:opacity-60"
+      >
+        <Plus size={22} />
+      </button>
+      <input
+        ref={fileInput}
+        type="file"
+        accept="image/*,video/*"
+        multiple
+        className="hidden"
+        aria-hidden="true"
+        tabIndex={-1}
+        onChange={(e) => handleFiles(e.target.files)}
+      />
 
-          <div className="relative flex min-h-0 flex-1 items-center justify-center px-2">
-            <img
-              key={viewerItem.id}
-              src={viewerItem.url}
-              alt={viewerItem.caption}
-              className="anim-photo-in max-h-full max-w-full object-contain"
-            />
-            <button
-              type="button"
-              onClick={() => navigateViewer(-1)}
-              aria-label="Previous photo"
-              className="absolute left-1.5 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-black/45 text-[#FBF7FE] backdrop-blur transition hover:bg-black/65 active:scale-90"
-            >
-              <ChevronLeft size={20} />
-            </button>
-            <button
-              type="button"
-              onClick={() => navigateViewer(1)}
-              aria-label="Next photo"
-              className="absolute right-1.5 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-black/45 text-[#FBF7FE] backdrop-blur transition hover:bg-black/65 active:scale-90"
-            >
-              <ChevronRight size={20} />
-            </button>
-          </div>
+      {/* Viewer */}
+      {openIndex !== null && items[openIndex] && (
+        <MediaViewer
+          items={items}
+          startIndex={openIndex}
+          onClose={() => setOpenIndex(null)}
+          onDelete={(item) => setPendingDelete(item)}
+        />
+      )}
 
-          <div className="shrink-0 px-5 pb-6 pt-3 text-center">
-            <p className="font-hand text-[23px] leading-snug text-[#FBF7FE]">{viewerItem.caption}</p>
-            <p className="mt-1 flex items-center justify-center gap-1.5 text-[11px] text-[#C6B3D8]">
-              <Calendar size={11} className="text-[#E8B4CB]" />
-              <span>{formatDateNice(viewerItem.date)}</span>
-              {(comp.wins[viewerItem.id] ?? 0) > 0 && (
-                <span className="ml-2 flex items-center gap-1 text-[#F3E6C8]">
-                  <PixelHeart size={10} /> {comp.wins[viewerItem.id]} competition wins
-                </span>
-              )}
-            </p>
+      {/* Delete confirmation */}
+      {pendingDelete && (
+        <div role="alertdialog" aria-modal="true" aria-label="Delete this photo?" className="anim-fade-soft absolute inset-0 z-40 flex items-end bg-[#05030A]/70 p-3 backdrop-blur-sm">
+          <div className="glass-panel w-full rounded-3xl p-4 text-center">
+            <p className="font-hand text-[24px] leading-tight text-[#FBF7FE]">Remove this from Pocket Garden?</p>
+            <p className="mt-1 text-[12px] text-[#C6B3D8]">It's deleted from this phone. This can't be undone.</p>
+            <div className="mt-4 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setPendingDelete(null)}
+                disabled={deleting}
+                className="flex-1 rounded-2xl border border-white/15 bg-white/5 py-2.5 text-[13px] font-semibold text-[#FBF7FE] transition active:scale-95 disabled:opacity-50"
+              >
+                Keep it
+              </button>
+              <button
+                type="button"
+                onClick={confirmDelete}
+                disabled={deleting}
+                className="flex-1 rounded-2xl bg-gradient-to-r from-[#7A2E5B] to-[#B0457E] py-2.5 text-[13px] font-semibold text-white transition active:scale-95 disabled:opacity-60"
+              >
+                {deleting ? "Deleting…" : "Delete"}
+              </button>
+            </div>
           </div>
         </div>
       )}
     </div>
   );
-}
-
-function formatDateNice(dateStr: string): string {
-  if (!dateStr) return "kept always";
-  const parsed = new Date(`${dateStr}T00:00:00`);
-  if (Number.isNaN(parsed.getTime())) return dateStr;
-  return parsed.toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
 }

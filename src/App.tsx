@@ -21,6 +21,7 @@ import { MemoriesApp } from "./apps/MemoriesApp";
 import { LettersApp } from "./apps/LettersApp";
 import { MusicApp } from "./apps/MusicApp";
 import { MysteryGardenApp } from "./apps/MysteryGardenApp";
+import { CalendarApp } from "./calendar/CalendarApp";
 
 /**
  * Device gate. Native app shells and iPhone/iPad browsers get the phone.
@@ -149,7 +150,7 @@ function PhoneApp() {
 
   return (
     <main
-      className="relative flex h-[100dvh] w-full items-center justify-center overflow-hidden bg-[#08060F] sm:px-4 sm:py-5"
+      className="pg-root relative flex h-[100dvh] w-full items-center justify-center overflow-hidden bg-[#08060F] sm:px-4 sm:py-5"
       style={{
         backgroundImage:
           "radial-gradient(circle at 20% 20%, rgba(110, 133, 183, 0.16) 0%, transparent 45%), radial-gradient(circle at 80% 75%, rgba(169, 146, 210, 0.18) 0%, transparent 48%), radial-gradient(rgba(211, 194, 238, 0.12) 1px, transparent 1px)",
@@ -286,6 +287,8 @@ function PhoneApp() {
                   trackNotes={settings.trackNotes}
                   onUpdateTrackNote={updateTrackNote}
                 />
+              ) : activeApp === "calendar" ? (
+                <CalendarApp onBack={() => setActiveApp("home")} />
               ) : (
                 <MysteryGardenApp onBack={() => setActiveApp("home")} />
               )}

@@ -311,3 +311,30 @@ export function AlbumArtPlaceholder({
     </div>
   );
 }
+
+/** Pixel calendar with a rose header and a heart on one day. */
+export function PixelCalendarIcon({ size = 44 }: { size?: number }) {
+  return (
+    <PixelSprite
+      size={size}
+      label="Calendar"
+      palette={{ F: "#D3C2EE", H: "#E8B4CB", W: "#FBF7FE", G: "#5D418A", R: "#E8B4CB" }}
+      rows={[
+        ".FFFFFFFFFFFF.",
+        "FHHHHHHHHHHHHF",
+        "FHHHHHHHHHHHHF",
+        "FFFFFFFFFFFFFF",
+        "FWWWWWWWWWWWWF",
+        "FWGWWWGWWWGWWF",
+        "FWWWWWWWWWWWWF",
+        "FWWWWWWRWWWWWF",
+        "FWGWWWGWWWGWWF",
+        "FWWWWWWWWWWWWF",
+        "FWWWWWWWWWWWWF",
+        "FWWWWWWWWWWWWF",
+        "FFFFFFFFFFFFFF",
+        ".FFFFFFFFFFFF.",
+      ]}
+    />
+  );
+}
