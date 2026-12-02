@@ -405,3 +405,13 @@ input[type="range"].pg-slider::-moz-range-thumb {
     padding-left: env(safe-area-inset-left);
   }
 }
+
+/* Messenger: typing dots */
+@keyframes typingDot {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+.anim-typing-dot { animation: typingDot 1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .anim-typing-dot { animation: none; opacity: 0.8; }
+}

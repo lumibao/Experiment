@@ -22,6 +22,7 @@ import { LettersApp } from "./apps/LettersApp";
 import { MusicApp } from "./apps/MusicApp";
 import { MysteryGardenApp } from "./apps/MysteryGardenApp";
 import { CalendarApp } from "./calendar/CalendarApp";
+import { MessengerApp } from "./messenger/MessengerApp";
 
 /**
  * Device gate. Native app shells and iPhone/iPad browsers get the phone.
@@ -289,6 +290,8 @@ function PhoneApp() {
                 />
               ) : activeApp === "calendar" ? (
                 <CalendarApp onBack={() => setActiveApp("home")} />
+              ) : activeApp === "messenger" ? (
+                <MessengerApp onBack={() => setActiveApp("home")} />
               ) : (
                 <MysteryGardenApp onBack={() => setActiveApp("home")} />
               )}
