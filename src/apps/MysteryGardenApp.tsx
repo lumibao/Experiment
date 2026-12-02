@@ -45,6 +45,21 @@ const TULIPS = [
   { fx: 0.8, fy: 0.48, s: 0.66, hue: 0 },
 ];
 
+/** Mushrooms along the front edge. fx/fy are fractions of the scene; s is scale. */
+const MUSHROOMS = [
+  { fx: 0.07, fy: 0.92, s: 1 },
+  { fx: 0.93, fy: 0.93, s: 1.1 },
+];
+
+const MOON_NOTE = "The moon has kept an eye on this garden for a long time. Tonight it looks a little happier.";
+const MUSHROOM_NOTE = "Mushrooms like company. This one bounced because it's glad you came by.";
+/** Hidden notes under the stone. Each tap reveals the next one. */
+const HIDDEN_NOTES = [
+  "You found the hidden stone. Curious people always find the best little things.",
+  "Psst. Every garden keeps one secret for the person who stops to look closely.",
+  "Keep looking. Small wonders are easier to see when you slow down.",
+];
+
 const HUES = [
   { top: "#CDB5F0", bottom: "#5D418A", hi: "#EADCFB" },
   { top: "#F2C4D8", bottom: "#8A4F93", hi: "#FBE3EE" },
@@ -175,6 +190,13 @@ interface Scene {
   petals: Petal[];
   stars: Array<{ x: number; y: number; s: number; ph: number }>;
   fireflies: Array<{ x: number; y: number; ph: number; sp: number }>;
+  /** Fireflies that were tapped and flew off (age < 0 = at rest). */
+  flee: Array<{ ox: number; oy: number; vx: number; vy: number; age: number }>;
+  ffPos: Array<{ x: number; y: number } | undefined>;
+  ripples: Array<{ x: number; y: number; t: number }>;
+  shroomT: number[];
+  moonGlow: number;
+  hiddenNext: number;
   goldSprite: HTMLCanvasElement | null;
   lavSprite: HTMLCanvasElement | null;
   secretPulse: number;
@@ -273,6 +295,12 @@ export function MysteryGardenApp({ onBack }: MysteryGardenAppProps) {
       petals: [],
       stars: Array.from({ length: low ? 40 : 72 }, () => ({ x: rand(), y: rand() * 0.62, s: rand() > 0.85 ? 2 : 1, ph: rand() * 6.28 })),
       fireflies: Array.from({ length: low ? 8 : 18 }, () => ({ x: 0.08 + rand() * 0.84, y: 0.3 + rand() * 0.55, ph: rand() * 6.28, sp: 0.4 + rand() * 0.5 })),
+      flee: Array.from({ length: low ? 8 : 18 }, () => ({ ox: 0, oy: 0, vx: 0, vy: 0, age: -1 })),
+      ffPos: [],
+      ripples: [],
+      shroomT: MUSHROOMS.map(() => -100),
+      moonGlow: 0,
+      hiddenNext: 0,
       goldSprite: makeSprite(243, 230, 200),
       lavSprite: makeSprite(211, 194, 238),
       secretPulse: 0,
@@ -289,8 +317,6 @@ export function MysteryGardenApp({ onBack }: MysteryGardenAppProps) {
       scene.dpr = dpr;
       canvas.width = Math.round(scene.w * dpr);
       canvas.height = Math.round(scene.h * dpr);
-      canvas.style.width = `${scene.w}px`;
-      canvas.style.height = `${scene.h}px`;
       if (reducedRef.current) draw(performance.now(), true);
     };
 
@@ -383,6 +409,17 @@ export function MysteryGardenApp({ onBack }: MysteryGardenAppProps) {
         ctx.globalAlpha = 1;
       }
 
+      // Moon glow after a tap
+      if (scene.moonGlow > 0.01 && scene.lavSprite) {
+        const mr2 = Math.max(14, Math.min(w, h) * 0.055);
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = Math.min(1, scene.moonGlow * 0.9);
+        ctx.drawImage(scene.lavSprite, w * 0.8 - mr2 * 4, h * 0.15 - mr2 * 4, mr2 * 8, mr2 * 8);
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = 1;
+      }
+      if (!still) scene.moonGlow = Math.max(0, scene.moonGlow - dt * 0.8);
+
       // Far hills (layered scenery)
       const hill = (base: number, amp: number, freq: number, phs: number, color: string) => {
         ctx.fillStyle = color;
@@ -406,6 +443,40 @@ export function MysteryGardenApp({ onBack }: MysteryGardenAppProps) {
       ctx.fillStyle = ground;
       ctx.fillRect(0, horizon, w, h - horizon);
 
+      // River with animated water, shine, and tap ripples
+      const ry = h * 0.6;
+      const rh = h * 0.05;
+      ctx.beginPath();
+      for (let x = 0; x <= w + 8; x += 8) {
+        const y = ry + Math.sin(x * 0.02 + t * 1.2) * 2 * motion;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      for (let x = w + 8; x >= 0; x -= 8) {
+        ctx.lineTo(x, ry + rh + Math.sin(x * 0.02 + t * 1.2 + 1) * 2 * motion);
+      }
+      ctx.closePath();
+      ctx.fillStyle = "rgba(70, 95, 160, 0.6)";
+      ctx.fill();
+      ctx.fillStyle = "rgba(211, 194, 238, 0.35)";
+      for (let k = 0; k < 10; k++) {
+        const sx = (k * (w / 10) + t * 30 * motion) % w;
+        ctx.fillRect(Math.round(sx), Math.round(ry + rh * 0.45 + Math.sin(sx * 0.02 + t) * 1.5 * motion), 6, 1);
+      }
+      if (!still) {
+        scene.ripples = scene.ripples.filter((r) => {
+          r.t += dt;
+          return r.t < 1.6;
+        });
+      }
+      for (const r of scene.ripples) {
+        ctx.strokeStyle = `rgba(211, 194, 238, ${((1 - r.t / 1.6) * 0.6).toFixed(3)})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.ellipse(r.x, r.y, 4 + r.t * 60, 1.5 + r.t * 14, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       // Winding path (pixel stones)
       ctx.fillStyle = "rgba(211,194,238,0.1)";
       ctx.beginPath();
@@ -422,6 +493,41 @@ export function MysteryGardenApp({ onBack }: MysteryGardenAppProps) {
         ctx.fillStyle = `rgba(211,194,238,${(0.08 + f * 0.12).toFixed(3)})`;
         ctx.fillRect(Math.round(xx - 3 - f * 6), Math.round(yy), Math.round(6 + f * 12), Math.max(2, Math.round(2 + f * 4)));
       }
+
+      // Small wooden bridge over the river
+      const bw = w * 0.14;
+      const bx = w * 0.5 - bw / 2;
+      ctx.fillStyle = "rgba(120, 84, 60, 0.95)";
+      ctx.fillRect(Math.round(bx), Math.round(ry - 2), Math.round(bw), Math.round(rh + 4));
+      ctx.fillStyle = "rgba(70, 48, 36, 0.95)";
+      for (let k = 0; k < bw; k += 6) ctx.fillRect(Math.round(bx + k), Math.round(ry - 2), 1, Math.round(rh + 4));
+      ctx.fillRect(Math.round(bx), Math.round(ry - 6), Math.round(bw), 2);
+      ctx.fillRect(Math.round(bx), Math.round(ry + rh + 2), Math.round(bw), 2);
+
+      // Hidden stone (twinkles faintly)
+      const stx = w * 0.7;
+      const sty = h * 0.57;
+      ctx.fillStyle = "rgba(110, 85, 160, 0.9)";
+      ctx.fillRect(Math.round(stx - 4), Math.round(sty - 3), 8, 5);
+      ctx.fillStyle = `rgba(243, 230, 200, ${(0.25 + 0.45 * Math.abs(Math.sin(t * 1.8))).toFixed(3)})`;
+      ctx.fillRect(Math.round(stx - 2), Math.round(sty - 3), 2, 1);
+
+      // Mushrooms (bounce when tapped)
+      MUSHROOMS.forEach((m, mi) => {
+        const mx = m.fx * w;
+        const my = m.fy * h;
+        const since = t - scene.shroomT[mi];
+        const bounce = !still && since >= 0 && since < 0.6 ? -Math.sin((since / 0.6) * Math.PI) * 5 : 0;
+        ctx.fillStyle = "#E9DDF5";
+        ctx.fillRect(Math.round(mx - 2 * m.s), Math.round(my - 8 * m.s), Math.round(4 * m.s), Math.round(8 * m.s));
+        ctx.fillStyle = "#E8B4CB";
+        ctx.beginPath();
+        ctx.ellipse(mx, my - 8 * m.s + bounce, 9 * m.s, 6 * m.s, 0, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = "#FBF7FE";
+        ctx.fillRect(Math.round(mx - 4 * m.s), Math.round(my - 11 * m.s + bounce), 2, 2);
+        ctx.fillRect(Math.round(mx + 2 * m.s), Math.round(my - 10 * m.s + bounce), 2, 2);
+      });
 
       // Special framed flower (center, stays put)
       const c = lay.card;
@@ -512,13 +618,36 @@ export function MysteryGardenApp({ onBack }: MysteryGardenAppProps) {
         }
       }
 
+      // Tapped fireflies drift off, then return to their spot
+      if (!still) {
+        for (const fl of scene.flee) {
+          if (fl.age < 0) continue;
+          fl.age += dt;
+          fl.ox += fl.vx * dt;
+          fl.oy += fl.vy * dt;
+          fl.vx *= 0.98;
+          fl.vy *= 0.98;
+          if (fl.age > 7) {
+            fl.ox = 0;
+            fl.oy = 0;
+            fl.vx = 0;
+            fl.vy = 0;
+            fl.age = -1;
+          }
+        }
+      }
+
       // Fireflies (lighter blend, pulsing)
       if (scene.lavSprite || scene.goldSprite) {
         ctx.globalCompositeOperation = "lighter";
-        for (const f of scene.fireflies) {
-          const fx = f.x * w + Math.sin(t * f.sp + f.ph) * w * 0.035 * motion;
-          const fy = f.y * h + Math.cos(t * f.sp * 0.8 + f.ph) * h * 0.025 * motion;
-          const a = p.firefly * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 2.1 + f.ph * 3)));
+        for (let fi = 0; fi < scene.fireflies.length; fi++) {
+          const f = scene.fireflies[fi];
+          const fl = scene.flee[fi];
+          const fx = f.x * w + Math.sin(t * f.sp + f.ph) * w * 0.035 * motion + fl.ox;
+          const fy = f.y * h + Math.cos(t * f.sp * 0.8 + f.ph) * h * 0.025 * motion + fl.oy;
+          scene.ffPos[fi] = { x: fx, y: fy };
+          const fadeOut = fl.age >= 0 ? Math.max(0, 1 - fl.age / 7) : 1;
+          const a = fadeOut * p.firefly * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 2.1 + f.ph * 3)));
           if (a < 0.03 || !scene.goldSprite) continue;
           ctx.globalAlpha = Math.min(1, a);
           ctx.drawImage(scene.goldSprite, fx - 7, fy - 7, 14, 14);
@@ -601,6 +730,69 @@ export function MysteryGardenApp({ onBack }: MysteryGardenAppProps) {
       }
     };
 
+    // Hidden discoveries: the moon, mushrooms, a hidden stone, fireflies, and the river.
+    const handleDiscovery = (x: number, y: number): boolean => {
+      const w = scene.w;
+      const h = scene.h;
+      const mx = w * 0.8;
+      const my = h * 0.15;
+      const mr = Math.max(14, Math.min(w, h) * 0.055);
+      if (Math.hypot(x - mx, y - my) < mr * 1.6) {
+        scene.moonGlow = 1;
+        spawnBurst(mx, my, "#F3E6C8", reducedRef.current ? 0 : 16, true);
+        sound.starChime(2);
+        setNote({ key: Date.now(), text: MOON_NOTE });
+        start();
+        return true;
+      }
+      for (let mi = 0; mi < MUSHROOMS.length; mi++) {
+        const m = MUSHROOMS[mi];
+        const px = m.fx * w;
+        const py = m.fy * h;
+        if (Math.hypot(x - px, y - (py - 8 * m.s)) < 22 * m.s) {
+          scene.shroomT[mi] = scene.t;
+          spawnBurst(px, py - 16 * m.s, "#E8B4CB", reducedRef.current ? 0 : 8, true);
+          sound.tap();
+          setNote({ key: Date.now(), text: MUSHROOM_NOTE });
+          start();
+          return true;
+        }
+      }
+      if (Math.hypot(x - w * 0.7, y - h * 0.57) < 16) {
+        const text = HIDDEN_NOTES[scene.hiddenNext % HIDDEN_NOTES.length];
+        scene.hiddenNext += 1;
+        spawnBurst(w * 0.7, h * 0.57, "#F3E6C8", reducedRef.current ? 0 : 14, true);
+        sound.secretUnlock();
+        setNote({ key: Date.now(), text });
+        start();
+        return true;
+      }
+      for (let fi = 0; fi < scene.fireflies.length; fi++) {
+        const pos = scene.ffPos[fi];
+        const fl = scene.flee[fi];
+        if (pos && fl.age < 0 && Math.hypot(x - pos.x, y - pos.y) < 18) {
+          const dx = pos.x - x;
+          const dy = pos.y - y;
+          const d = Math.max(1, Math.hypot(dx, dy));
+          fl.age = 0;
+          fl.vx = (dx / d) * 150;
+          fl.vy = (dy / d) * 150 - 40;
+          sound.tap();
+          start();
+          return true;
+        }
+      }
+      const ry = h * 0.6;
+      const rh = h * 0.05;
+      if (y > ry - 4 && y < ry + rh + 4) {
+        scene.ripples.push({ x, y, t: 0 });
+        sound.tap();
+        start();
+        return true;
+      }
+      return false;
+    };
+
     // Hit-test a tap: the special flower first, then the nearest tulip head.
     const onPointer = (e: PointerEvent) => {
       const rect = canvas.getBoundingClientRect();
@@ -622,7 +814,11 @@ export function MysteryGardenApp({ onBack }: MysteryGardenAppProps) {
           bestD = d;
         }
       });
-      if (best >= 0) bloomTulip(best);
+      if (best >= 0) {
+        bloomTulip(best);
+        return;
+      }
+      handleDiscovery(x, y);
     };
 
     const bloomTulip = (i: number) => {
@@ -786,13 +982,13 @@ export function MysteryGardenApp({ onBack }: MysteryGardenAppProps) {
       <section
         aria-live="polite"
         aria-label="Message from the garden"
-        className="relative z-10 shrink-0 border-t border-[#D3C2EE]/15 bg-[#120B20]/90 px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md"
+        className="relative z-10 flex h-[152px] shrink-0 flex-col border-t border-[#D3C2EE]/15 bg-[#120B20]/90 px-4 pb-[max(10px,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md"
       >
         <div className="mb-1.5 flex items-center gap-1.5 text-[#E8B4CB]/80">
           <Sparkles size={12} />
-          <span className="font-vt text-[15px] leading-none">{note.key === 0 ? "a note for you" : "a note from a flower"}</span>
+          <span className="font-vt text-[15px] leading-none">{note.key === 0 ? "a note for you" : "a note from the garden"}</span>
         </div>
-        <p key={note.key} className="anim-fade-soft max-h-[30vh] overflow-y-auto font-hand text-[18px] leading-[1.36] text-[#F7F1FA]">
+        <p key={note.key} className="anim-fade-soft min-h-0 flex-1 overflow-y-auto font-hand text-[18px] leading-[1.36] text-[#F7F1FA]">
           “{note.text}”
         </p>
       </section>
