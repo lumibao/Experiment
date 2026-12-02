@@ -5,7 +5,7 @@ import { useNow } from "../hooks/useNow";
 import type { AppId, NowPlayingSummary } from "../types";
 import { sound } from "../sound";
 import { HOLD_NOTE, HOME_GREETING, HOME_GREETING_SUB, STAR_NOTE } from "../content";
-import { PixelCalendarIcon, PixelLettersIcon, PixelMemoriesIcon, PixelMessengerIcon, PixelMusicIcon, PixelStar, PixelTulip } from "./PixelArt";
+import { PixelCalendarIcon, PixelCameraIcon, PixelLettersIcon, PixelMemoriesIcon, PixelMessengerIcon, PixelMusicIcon, PixelStar, PixelTulip } from "./PixelArt";
 import { DownloadSheet } from "./DownloadSheet";
 import { detectPlatform } from "../platform";
 
@@ -23,6 +23,7 @@ const TILES: Array<{ id: OpenableApp; label: string; sub: string; tilt: string; 
   { id: "memories", label: "Memories", sub: "the pictures", tilt: "-2deg", lift: "4px" },
   { id: "calendar", label: "Calendar", sub: "our days", tilt: "1.4deg", lift: "2px" },
   { id: "messenger", label: "Messenger", sub: "a little chat", tilt: "-1deg", lift: "-3px" },
+  { id: "camera", label: "Camera", sub: "pixel photos", tilt: "1.5deg", lift: "3px" },
   { id: "letters", label: "Letters", sub: "for you", tilt: "1.6deg", lift: "-4px" },
   { id: "music", label: "Our Songs", sub: "side A", tilt: "1.2deg", lift: "-2px" },
   { id: "mystery", label: "Mystery", sub: "the garden", tilt: "-1.8deg", lift: "6px" },
@@ -136,6 +137,7 @@ export function HomeScreen({ onOpenApp, onLockPhone, memoriesCount, secretLetter
                   {tile.id === "mystery" && <PixelTulip size={40} petal="#C6A6F2" highlight="#F2C6DC" />}
                   {tile.id === "calendar" && <PixelCalendarIcon size={42} />}
                   {tile.id === "messenger" && <PixelMessengerIcon size={42} />}
+                  {tile.id === "camera" && <PixelCameraIcon size={42} />}
                 </span>
                 {tile.id === "memories" && memoriesCount > 0 && (
                   <span className="absolute -right-2 -top-2 grid h-5 min-w-[20px] place-items-center rounded-full bg-[#F3E6C8] px-1 font-vt text-[14px] leading-none text-[#24153B]">

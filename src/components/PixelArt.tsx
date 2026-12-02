@@ -365,3 +365,30 @@ export function PixelMessengerIcon({ size = 42 }: { size?: number }) {
     />
   );
 }
+
+/** Pixel camera body with a lens and a flash. */
+export function PixelCameraIcon({ size = 42 }: { size?: number }) {
+  return (
+    <PixelSprite
+      size={size}
+      label="Camera"
+      palette={{ B: "#5D418A", L: "#A992D2", G: "#D3C2EE", W: "#FBF7FE", Y: "#F3E6C8", K: "#24153B" }}
+      rows={[
+        "....YY..........",
+        "..BBBBBBBBBBBB..",
+        ".BBBBBBBBBBBBBB.",
+        "BBBBBBBBBBBBBBBB",
+        "BBLLLLBBBBLLLLBB",
+        "BBLKKLBBBBLKKLBB",
+        "BBLLLLBBBBLLLLBB",
+        "BBBBBBBBBBBBBBBB",
+        "BBBBBBLLLLBBBBBB",
+        "BBBBBLGGGGLBBBBB",
+        "BBBBBLGWWGLBBBBB",
+        "BBBBBLGGGGLBBBBB",
+        "BBBBBBLLLLBBBBBB",
+        "BBBBBBBBBBBBBBBB",
+      ]}
+    />
+  );
+}
