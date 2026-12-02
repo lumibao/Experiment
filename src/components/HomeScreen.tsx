@@ -25,6 +25,7 @@ const TILES: Array<{ id: OpenableApp; label: string; sub: string; tilt: string; 
   { id: "messenger", label: "Messenger", sub: "a little chat", tilt: "-1deg", lift: "-3px" },
   { id: "camera", label: "Camera", sub: "pixel photos", tilt: "1.5deg", lift: "3px" },
   { id: "arcade", label: "Arcade", sub: "four little games", tilt: "-1.4deg", lift: "-2px" },
+  { id: "adventure", label: "Adventure", sub: "the starbound trip", tilt: "1deg", lift: "4px" },
   { id: "letters", label: "Letters", sub: "for you", tilt: "1.6deg", lift: "-4px" },
   { id: "music", label: "Our Songs", sub: "side A", tilt: "1.2deg", lift: "-2px" },
   { id: "mystery", label: "Mystery", sub: "the garden", tilt: "-1.8deg", lift: "6px" },
@@ -140,6 +141,7 @@ export function HomeScreen({ onOpenApp, onLockPhone, memoriesCount, secretLetter
                   {tile.id === "messenger" && <PixelMessengerIcon size={42} />}
                   {tile.id === "camera" && <PixelCameraIcon size={42} />}
                   {tile.id === "arcade" && <PixelArcadeIcon size={42} />}
+                  {tile.id === "adventure" && <PixelStar size={40} />}
                 </span>
                 {tile.id === "memories" && memoriesCount > 0 && (
                   <span className="absolute -right-2 -top-2 grid h-5 min-w-[20px] place-items-center rounded-full bg-[#F3E6C8] px-1 font-vt text-[14px] leading-none text-[#24153B]">
