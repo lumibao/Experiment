@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Volume2 } from "lucide-react";
 import { AppId, LettersState, PhoneSettings, TrackDefinition } from "./types";
 import {
@@ -9,7 +9,12 @@ import {
   savePhoneSettings,
 } from "./storage";
 import { sound } from "./sound";
-import { setMotionMode, transitionSwap } from "./motion";
+import { setMotionMode } from "./motion";
+import { useAppLaunch } from "./launch/useAppLaunch";
+import { LaunchVeil } from "./launch/LaunchVeil";
+import { LAUNCH_SPECS } from "./launch/specs";
+import { useSwipe } from "./hooks/useSwipe";
+import { RecentApps } from "./components/RecentApps";
 import { PowerOn, type BootTask } from "./boot/PowerOn";
 import { QuickSettings, QuickSettingsPull } from "./components/QuickSettings";
 import { DocumentsApp } from "./documents/DocumentsApp";
@@ -48,9 +53,28 @@ export default function App() {
 
 function PhoneApp() {
   const [locked, setLocked] = useState(true);
-  const [activeApp, setActiveApp] = useState<AppId>("home");
-  // Every screen change goes through here so opening and closing apps can animate.
-  const navigate = (id: AppId) => transitionSwap(() => setActiveApp(id));
+  // Every screen change goes through the launch controller, so apps open and close with animation.
+  const {
+    activeApp,
+    launch,
+    recents,
+    recentsOpen,
+    navigate,
+    closeApp,
+    setRecentsOpen,
+    openRecents,
+    goHome,
+    resetScreen,
+    removeRecent,
+    switchFromRecents,
+    dragLayer,
+    snapBack,
+    stageRef,
+    homeRef,
+    layerRef,
+  } = useAppLaunch();
+  // The app whose body is on screen: the one opening or closing, or the active one.
+  const displayApp: AppId = launch ? launch.app : activeApp;
   const [memoriesCount, setMemoriesCount] = useState(0);
   const [lettersState, setLettersState] = useState<LettersState>(() => loadLettersState());
   const [settings, setSettings] = useState<PhoneSettings>(() => loadPhoneSettings());
@@ -123,7 +147,7 @@ function PhoneApp() {
   const startBoot = () => {
     setQsOpen(false);
     setQsDrag(null);
-    setActiveApp("home");
+    resetScreen();
     setLocked(true);
     setPower(settings.startupAnimation ? "booting" : "on");
   };
@@ -168,9 +192,65 @@ function PhoneApp() {
     }
   };
 
+  // Home bar: a short tap goes home, a swipe up closes the app with the window following the finger,
+  // and a press held still opens the recent-apps cards.
+  const holdTimer = useRef<number | null>(null);
+  const holdFired = useRef(false);
+  const movedRef = useRef(false);
+  const clearHold = () => {
+    if (holdTimer.current !== null) {
+      window.clearTimeout(holdTimer.current);
+      holdTimer.current = null;
+    }
+  };
+  const homeBarSwipe = useSwipe({
+    directions: ["up"],
+    commitDistance: 96,
+    flickVelocity: 0.5,
+    ignore: () => false,
+    onMove: (progress) => {
+      clearHold();
+      if (progress > 4) movedRef.current = true;
+      if (progress > 0 && !locked && power === "on") dragLayer(progress);
+    },
+    onCommit: () => {
+      clearHold();
+      if (!locked && power === "on" && activeApp !== "home") {
+        sound.tap();
+        closeApp();
+      }
+    },
+    onCancel: () => {
+      clearHold();
+      snapBack();
+    },
+    // Taps are handled by the button's onClick, which also serves keyboard and assistive tech.
+    onTap: () => clearHold(),
+  });
+  const homeBarPointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    holdFired.current = false;
+    movedRef.current = false;
+    clearHold();
+    if (!locked && power === "on") {
+      holdTimer.current = window.setTimeout(() => {
+        holdTimer.current = null;
+        holdFired.current = true;
+        sound.tap();
+        openRecents();
+      }, 450);
+    }
+    // Capture the pointer so the drag keeps reporting even when the finger leaves the thin bar.
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Capture is best-effort; the drag still works where capture is unavailable.
+    }
+    homeBarSwipe.onPointerDown(e);
+  };
+
   // Android back and the browser back button close an open app instead of leaving the site.
   useEffect(() => {
-    const onPop = () => setActiveApp("home");
+    const onPop = () => closeApp();
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
@@ -208,6 +288,37 @@ function PhoneApp() {
       sound.tap();
       music.nextTrack();
     },
+  };
+
+  // Each open app's body. Keeping the mapping here lets the launch layer render any app.
+  const renderApp = (app: AppId) => {
+    if (app === "memories") {
+      return <MemoriesApp onBack={() => navigate("home")} onCountChange={setMemoriesCount} />;
+    }
+    if (app === "letters") {
+      return <LettersApp onBack={() => navigate("home")} lettersState={lettersState} onUpdateLetters={updateLetters} />;
+    }
+    if (app === "music") {
+      return (
+        <MusicApp
+          onBack={() => navigate("home")}
+          player={music}
+          trackNotes={settings.trackNotes}
+          onUpdateTrackNote={updateTrackNote}
+        />
+      );
+    }
+    if (app === "documents") {
+      return <DocumentsApp onBack={() => navigate("home")} letter={lettersState.main} />;
+    }
+    if (app === "calendar") return <CalendarApp onBack={() => navigate("home")} />;
+    if (app === "youtube") return <YouTubeApp onBack={() => navigate("home")} />;
+    if (app === "arcade") return <PixelArcadeApp onBack={() => navigate("home")} />;
+    if (app === "adventure") return <AdventureApp onBack={() => navigate("home")} />;
+    if (app === "camera") {
+      return <PixelCameraApp onBack={() => navigate("home")} onOpenGallery={() => navigate("memories")} />;
+    }
+    return <MysteryGardenApp onBack={() => navigate("home")} />;
   };
 
   return (
@@ -287,7 +398,9 @@ function PhoneApp() {
           {/* Inner Glass Smartphone Display */}
           <div className="phone-screen-sheen relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[22px] bg-[#0B0814] ring-1 ring-white/10 sm:rounded-[38px]">
             {/* Dreamy Pixel-Art Twilight Wallpaper (under Lock & Home screens) */}
-            {power !== "off" && (locked || activeApp === "home") && <Wallpaper dimmed={!locked && activeApp === "home"} />}
+            {power !== "off" && (locked || activeApp === "home" || launch !== null) && (
+              <Wallpaper dimmed={!locked && activeApp === "home"} />
+            )}
 
             {/* Persistent Smartphone Status Bar */}
             {power === "on" && (
@@ -329,9 +442,9 @@ function PhoneApp() {
               </button>
             ) : (
             <div
-              key={locked ? "lock" : activeApp}
+              key={locked ? "lock" : "unlocked"}
               inert={power === "booting"}
-              className={`app-screen relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden app-open-${locked ? "lock" : activeApp}`}
+              className={`app-screen relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden ${locked ? "app-open-lock" : "app-open-home"}`}
             >
               {locked ? (
                 <LockScreen
@@ -340,46 +453,54 @@ function PhoneApp() {
                   onUnlock={() => setLocked(false)}
                   nowPlaying={nowPlayingSummary}
                 />
-              ) : activeApp === "home" ? (
-                <HomeScreen
-                  onOpenApp={(id) => navigate(id)}
-                  onLockPhone={() => setLocked(true)}
-                  memoriesCount={memoriesCount}
-                  secretLetterUnlocked={lettersState.secretUnlocked}
-                  nowPlaying={nowPlayingSummary}
-                />
-              ) : activeApp === "memories" ? (
-                <MemoriesApp
-                  onBack={() => navigate("home")}
-                  onCountChange={setMemoriesCount}
-                />
-              ) : activeApp === "letters" ? (
-                <LettersApp
-                  onBack={() => navigate("home")}
-                  lettersState={lettersState}
-                  onUpdateLetters={updateLetters}
-                />
-              ) : activeApp === "music" ? (
-                <MusicApp
-                  onBack={() => navigate("home")}
-                  player={music}
-                  trackNotes={settings.trackNotes}
-                  onUpdateTrackNote={updateTrackNote}
-                />
-              ) : activeApp === "documents" ? (
-                <DocumentsApp onBack={() => navigate("home")} letter={lettersState.main} />
-              ) : activeApp === "calendar" ? (
-                <CalendarApp onBack={() => navigate("home")} />
-              ) : activeApp === "youtube" ? (
-                <YouTubeApp onBack={() => navigate("home")} />
-              ) : activeApp === "arcade" ? (
-                <PixelArcadeApp onBack={() => navigate("home")} />
-              ) : activeApp === "adventure" ? (
-                <AdventureApp onBack={() => navigate("home")} />
-              ) : activeApp === "camera" ? (
-                <PixelCameraApp onBack={() => navigate("home")} onOpenGallery={() => navigate("memories")} />
               ) : (
-                <MysteryGardenApp onBack={() => navigate("home")} />
+                <div ref={stageRef} className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+                  {/* Home Screen stays underneath while an app opens or closes, so the app appears to grow out of its icon. */}
+                  {(activeApp === "home" || launch !== null) && (
+                    <div
+                      ref={homeRef}
+                      inert={launch?.kind === "open"}
+                      className="absolute inset-0 flex min-h-0 flex-col"
+                    >
+                      <HomeScreen
+                        onOpenApp={(id, origin) => navigate(id, origin)}
+                        onLockPhone={() => setLocked(true)}
+                        memoriesCount={memoriesCount}
+                        secretLetterUnlocked={lettersState.secretUnlocked}
+                        nowPlaying={nowPlayingSummary}
+                      />
+                    </div>
+                  )}
+
+                  {displayApp !== "home" && (
+                    <div
+                      key={displayApp}
+                      ref={layerRef}
+                      inert={launch?.kind === "close"}
+                      className="absolute inset-0 z-10 flex min-h-0 flex-col overflow-hidden bg-[#0B0814]"
+                    >
+                      {renderApp(displayApp)}
+                      {launch?.kind === "open" && launch.app === displayApp && (
+                        <LaunchVeil
+                          kind={LAUNCH_SPECS[launch.app].veil}
+                          duration={LAUNCH_SPECS[launch.app].duration}
+                          accent={LAUNCH_SPECS[launch.app].accent}
+                        />
+                      )}
+                    </div>
+                  )}
+
+                  {recentsOpen && (
+                    <RecentApps
+                      apps={recents}
+                      current={activeApp}
+                      onPick={(app, origin) => switchFromRecents(app, origin)}
+                      onClose={removeRecent}
+                      onHome={goHome}
+                      onDismiss={() => setRecentsOpen(false)}
+                    />
+                  )}
+                </div>
               )}
             </div>
             )}
@@ -429,10 +550,24 @@ function PhoneApp() {
             <div className="relative z-40 flex h-6 shrink-0 items-center justify-center bg-transparent pb-1">
               <button
                 type="button"
-                onClick={handleHomeBar}
-                aria-label={locked ? "Unlock phone" : "Return to Home Screen"}
-                title={locked ? "Unlock" : "Home"}
-                className="group flex h-5 w-36 items-center justify-center focus:outline-none"
+                onPointerDown={homeBarPointerDown}
+                onPointerMove={homeBarSwipe.onPointerMove}
+                onPointerUp={(e) => {
+                  clearHold();
+                  homeBarSwipe.onPointerUp(e);
+                }}
+                onPointerCancel={(e) => {
+                  clearHold();
+                  homeBarSwipe.onPointerCancel(e);
+                }}
+                onClick={() => {
+                  // A drag or a completed hold is not a tap.
+                  if (holdFired.current || movedRef.current) return;
+                  handleHomeBar();
+                }}
+                aria-label={locked ? "Unlock phone" : "Return to Home Screen. Hold for recent apps"}
+                title={locked ? "Unlock" : "Home. Hold for recent apps"}
+                className="group flex h-5 w-36 touch-none items-center justify-center focus:outline-none"
               >
                 <span className="block h-[4px] w-28 rounded-full bg-[#F5EFFC]/55 transition-all duration-200 group-hover:w-32 group-hover:bg-[#E8B4CB] group-active:scale-95" />
               </button>
