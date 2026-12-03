@@ -222,6 +222,10 @@ export function loadPhoneSettings(): PhoneSettings {
     return {
       lockGreeting: parsed.lockGreeting ?? DEFAULT_SETTINGS.lockGreeting,
       soundEnabled: parsed.soundEnabled ?? DEFAULT_SETTINGS.soundEnabled,
+      startupAnimation: parsed.startupAnimation ?? DEFAULT_SETTINGS.startupAnimation,
+      doNotDisturb: parsed.doNotDisturb ?? DEFAULT_SETTINGS.doNotDisturb,
+      reduceMotion: parsed.reduceMotion ?? DEFAULT_SETTINGS.reduceMotion,
+      letterNoticeCleared: parsed.letterNoticeCleared ?? DEFAULT_SETTINGS.letterNoticeCleared,
       trackNotes: {
         ...DEFAULT_SETTINGS.trackNotes,
         ...(parsed.trackNotes ?? {}),

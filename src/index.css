@@ -440,3 +440,131 @@ input[type="range"].pg-slider::-moz-range-thumb {
 @media (prefers-reduced-motion: reduce) {
   .anim-paper-unfold, .anim-ink-reveal, .anim-paper-breathe { animation: none; }
 }
+
+/* ===== Cinematic power-on ===== */
+@keyframes powerDot {
+  0% { opacity: 0; transform: scale(0.4); }
+  45% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0.85; transform: scale(1); }
+}
+@keyframes bootLogoIn {
+  0% { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.96); letter-spacing: 0.5em; }
+  100% { opacity: 1; transform: none; letter-spacing: 0.16em; }
+}
+@keyframes bootFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes welcomeIn {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ===== Per-app opening animations: each app has its own entrance ===== */
+.app-open-lock { animation: openFade 420ms ease-out; }
+.app-open-home { animation: openHome 340ms cubic-bezier(.2,.8,.2,1); }
+.app-open-memories { animation: openMemories 560ms cubic-bezier(.2,.8,.2,1); }
+.app-open-letters { animation: openLetters 620ms cubic-bezier(.2,.8,.2,1); transform-origin: 50% 0%; }
+.app-open-documents { animation: openDocuments 480ms cubic-bezier(.2,.8,.2,1); }
+.app-open-music { animation: openMusic 560ms cubic-bezier(.2,.8,.2,1); }
+.app-open-mystery { animation: openMystery 760ms cubic-bezier(.2,.8,.2,1); }
+.app-open-calendar { animation: openCalendar 520ms cubic-bezier(.2,.8,.2,1); transform-origin: 50% 0%; }
+.app-open-youtube { animation: openYoutube 420ms cubic-bezier(.2,.8,.2,1); }
+.app-open-camera { animation: openCamera 520ms cubic-bezier(.2,.8,.2,1); }
+.app-open-arcade { animation: openArcade 620ms steps(1, end); }
+.app-open-adventure { animation: openAdventure 480ms steps(5, end); }
+
+@keyframes openFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes openHome { from { opacity: 0; transform: scale(1.03); } to { opacity: 1; transform: none; } }
+/* Memories grows out of its icon: a circle of the screen opens from the centre. */
+@keyframes openMemories {
+  from { clip-path: circle(12% at 50% 42%); opacity: 0.6; }
+  to { clip-path: circle(150% at 50% 42%); opacity: 1; }
+}
+/* Letters: the envelope flap lifts, the sheet rises and straightens. */
+@keyframes openLetters {
+  from { opacity: 0; transform: perspective(900px) rotateX(-22deg) translate3d(0, 18px, 0); }
+  to { opacity: 1; transform: none; }
+}
+/* Documents: a stacked file slides up under the top bar. */
+@keyframes openDocuments {
+  from { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+/* Our Songs expands from its icon: an inset window grows to the full screen. */
+@keyframes openMusic {
+  from { clip-path: inset(36% 26% 36% 26% round 40px); opacity: 0.4; }
+  to { clip-path: inset(0 0 0 0 round 0px); opacity: 1; }
+}
+/* Mystery Garden grows up from the bottom edge, like a plant. */
+@keyframes openMystery {
+  from { clip-path: inset(100% 0 0 0); opacity: 0.5; }
+  to { clip-path: inset(0 0 0 0); opacity: 1; }
+}
+/* Calendar unfolds vertically, like a month card opening. */
+@keyframes openCalendar {
+  from { opacity: 0.2; transform: perspective(1000px) rotateX(-40deg); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes openYoutube {
+  from { opacity: 0; transform: translate3d(0, 40px, 0) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+/* Pixel Camera: a lens iris closes in, with a brief flash. */
+@keyframes openCamera {
+  from { clip-path: circle(0% at 50% 46%); filter: brightness(1.9); }
+  to { clip-path: circle(150% at 50% 46%); filter: brightness(1); }
+}
+/* Pixel Arcade: the cabinet powers up with a few stepped flickers. */
+@keyframes openArcade {
+  0% { opacity: 0; }
+  12% { opacity: 1; }
+  22% { opacity: 0.25; }
+  36% { opacity: 1; }
+  48% { opacity: 0.6; }
+  60%, 100% { opacity: 1; }
+}
+/* Adventure: stepped pixel fade-in with a small drop. */
+@keyframes openAdventure {
+  from { opacity: 0; transform: translate3d(0, -10px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ===== Documents ===== */
+@keyframes docUnfold {
+  from { opacity: 0; transform: perspective(1000px) rotateX(-70deg) scale(0.92); transform-origin: 50% 0%; }
+  60% { opacity: 1; }
+  to { opacity: 1; transform: none; transform-origin: 50% 0%; }
+}
+@keyframes docFold {
+  from { opacity: 1; transform: none; transform-origin: 50% 0%; }
+  to { opacity: 0; transform: perspective(1000px) rotateX(-65deg) scale(0.94); transform-origin: 50% 0%; }
+}
+@keyframes docPick {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.025); }
+  100% { transform: scale(1); }
+}
+@keyframes pageInRight {
+  from { opacity: 0; transform: translate3d(34px, 0, 0); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pageInLeft {
+  from { opacity: 0; transform: translate3d(-34px, 0, 0); }
+  to { opacity: 1; transform: none; }
+}
+.anim-doc-paper { animation: docUnfold 620ms cubic-bezier(.2,.8,.2,1); }
+.anim-doc-fold { animation: docFold 260ms ease-in forwards; }
+.anim-doc-pick { animation: docPick 200ms ease-out; }
+.anim-page-in-right { animation: pageInRight 260ms cubic-bezier(.2,.8,.2,1); }
+.anim-page-in-left { animation: pageInLeft 260ms cubic-bezier(.2,.8,.2,1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-doc-paper, .anim-doc-fold, .anim-doc-pick, .anim-page-in-right, .anim-page-in-left,
+  .app-open-lock, .app-open-home, .app-open-memories, .app-open-letters, .app-open-documents,
+  .app-open-music, .app-open-mystery, .app-open-calendar, .app-open-youtube, .app-open-camera,
+  .app-open-arcade, .app-open-adventure {
+    animation-duration: 1ms;
+    clip-path: none;
+  }
+}

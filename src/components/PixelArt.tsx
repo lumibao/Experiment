@@ -418,3 +418,21 @@ export function PixelArcadeIcon({ size = 42 }: { size?: number }) {
     />
   );
 }
+
+const DOCUMENT_ROWS = [
+  "kkkkkkkkkk..",
+  "kWWWWWWWWkk.",
+  "kWLLLLLLWWk.",
+  "kWWWWWWWWWk.",
+  "kWLLLLLLLWk.",
+  "kWWWWWWWWWk.",
+  "kWLLLLLWWWk.",
+  "kWWWWWWWWWk.",
+  "kWLLLLLLLWk.",
+  "kWWWWWWWWWk.",
+  "kkkkkkkkkkk.",
+];
+
+export function PixelDocumentsIcon({ size = 42 }: { size?: number }) {
+  return <PixelSprite rows={DOCUMENT_ROWS} palette={{ k: "#24153B", W: "#F6EEDC", L: "#C98AA6" }} size={size} />;
+}
