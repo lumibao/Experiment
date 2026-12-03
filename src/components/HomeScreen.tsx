@@ -5,7 +5,7 @@ import { useNow } from "../hooks/useNow";
 import type { AppId, NowPlayingSummary } from "../types";
 import { sound } from "../sound";
 import { HOLD_NOTE, HOME_GREETING, HOME_GREETING_SUB, STAR_NOTE } from "../content";
-import { PixelCalendarIcon, PixelArcadeIcon, PixelCameraIcon, PixelLettersIcon, PixelMemoriesIcon, PixelMusicIcon, PixelStar, PixelTulip, PixelYouTubeIcon } from "./PixelArt";
+import { PixelCalendarIcon, PixelArcadeIcon, PixelCameraIcon, PixelDocumentsIcon, PixelLettersIcon, PixelMemoriesIcon, PixelMusicIcon, PixelStar, PixelTulip, PixelYouTubeIcon } from "./PixelArt";
 import { DownloadSheet } from "./DownloadSheet";
 import { detectPlatform } from "../platform";
 
@@ -27,6 +27,7 @@ const TILES: Array<{ id: OpenableApp; label: string; sub: string; tilt: string; 
   { id: "arcade", label: "Arcade", sub: "four little games", tilt: "-1.4deg", lift: "-2px" },
   { id: "adventure", label: "Adventure", sub: "the starbound trip", tilt: "1deg", lift: "4px" },
   { id: "letters", label: "Letters", sub: "for you", tilt: "1.6deg", lift: "-4px" },
+  { id: "documents", label: "Documents", sub: "our little archive", tilt: "-1.2deg", lift: "2px" },
   { id: "music", label: "Our Songs", sub: "side A", tilt: "1.2deg", lift: "-2px" },
   { id: "mystery", label: "Mystery", sub: "the garden", tilt: "-1.8deg", lift: "6px" },
 ];
@@ -135,6 +136,7 @@ export function HomeScreen({ onOpenApp, onLockPhone, memoriesCount, secretLetter
                 >
                   {tile.id === "memories" && <PixelMemoriesIcon size={44} />}
                   {tile.id === "letters" && <PixelLettersIcon size={44} />}
+                  {tile.id === "documents" && <PixelDocumentsIcon size={44} />}
                   {tile.id === "music" && <PixelMusicIcon size={42} />}
                   {tile.id === "mystery" && <PixelTulip size={40} petal="#C6A6F2" highlight="#F2C6DC" />}
                   {tile.id === "calendar" && <PixelCalendarIcon size={42} />}

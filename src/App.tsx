@@ -9,7 +9,11 @@ import {
   savePhoneSettings,
 } from "./storage";
 import { sound } from "./sound";
-import { transitionSwap } from "./motion";
+import { setMotionMode, transitionSwap } from "./motion";
+import { PowerOn, type BootTask } from "./boot/PowerOn";
+import { QuickSettings, QuickSettingsPull } from "./components/QuickSettings";
+import { DocumentsApp } from "./documents/DocumentsApp";
+import { LOCK_NOTIFICATION } from "./content";
 import { useMusicPlayer } from "./hooks/useMusicPlayer";
 import { detectPlatform, type Platform } from "./platform";
 import { DeviceGate } from "./components/DeviceGate";
@@ -51,14 +55,22 @@ function PhoneApp() {
   const [lettersState, setLettersState] = useState<LettersState>(() => loadLettersState());
   const [settings, setSettings] = useState<PhoneSettings>(() => loadPhoneSettings());
   const [volumeHud, setVolumeHud] = useState<number | null>(null);
+  // "booting" plays the cinematic start, "on" is normal use, "off" is the shut-down black screen.
+  const [power, setPower] = useState<"booting" | "on" | "off">(() => (settings.startupAnimation ? "booting" : "on"));
+  const [qsOpen, setQsOpen] = useState(false);
+  const [qsDrag, setQsDrag] = useState<number | null>(null);
 
   const hudTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const music = useMusicPlayer();
 
   // Sync sound engine with persisted mute preference
   useEffect(() => {
-    sound.setEnabled(settings.soundEnabled);
-  }, [settings.soundEnabled]);
+    sound.setEnabled(settings.soundEnabled && !settings.doNotDisturb);
+  }, [settings.soundEnabled, settings.doNotDisturb]);
+
+  useEffect(() => {
+    setMotionMode(settings.reduceMotion ? "reduced" : "system");
+  }, [settings.reduceMotion]);
 
   // Preload memories count from IndexedDB so Home Screen badge is accurate immediately
   useEffect(() => {
@@ -94,7 +106,7 @@ function PhoneApp() {
   const toggleSound = () => {
     const nextVal = !settings.soundEnabled;
     updateSettings({ soundEnabled: nextVal });
-    sound.setEnabled(nextVal);
+    sound.setEnabled(nextVal && !settings.doNotDisturb);
     if (nextVal) sound.tap();
   };
 
@@ -107,7 +119,33 @@ function PhoneApp() {
     hudTimerRef.current = setTimeout(() => setVolumeHud(null), 1300);
   };
 
+  // Start-up, restart, and shut-down. Saved data is untouched by any of these.
+  const startBoot = () => {
+    setQsOpen(false);
+    setQsDrag(null);
+    setActiveApp("home");
+    setLocked(true);
+    setPower(settings.startupAnimation ? "booting" : "on");
+  };
+
+  const shutDown = () => {
+    sound.powerOff();
+    setQsOpen(false);
+    setQsDrag(null);
+    setPower("off");
+  };
+
+  const bootTasks: BootTask[] = [
+    { label: "Checking fonts", run: () => (document.fonts ? document.fonts.ready : Promise.resolve()) },
+    { label: "Opening your memories", run: () => getAllMemories() },
+    { label: "Reading your letters", run: async () => loadLettersState() },
+  ];
+
   const handlePowerButton = () => {
+    if (power === "off") {
+      startBoot();
+      return;
+    }
     if (locked) {
       sound.unlock();
       setLocked(false);
@@ -118,6 +156,7 @@ function PhoneApp() {
   };
 
   const handleHomeBar = () => {
+    if (power !== "on") return;
     if (locked) {
       sound.unlock();
       setLocked(false);
@@ -128,6 +167,22 @@ function PhoneApp() {
       navigate("home");
     }
   };
+
+  // Android back and the browser back button close an open app instead of leaving the site.
+  useEffect(() => {
+    const onPop = () => setActiveApp("home");
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  useEffect(() => {
+    const h = window.history;
+    if (activeApp === "home") {
+      if (h.state?.pgApp) h.back();
+      return;
+    }
+    if (h.state?.pgApp) h.replaceState({ pgApp: activeApp }, "");
+    else h.pushState({ pgApp: activeApp }, "");
+  }, [activeApp]);
 
   // Keyboard Escape navigates back to Home on desktop
   useEffect(() => {
@@ -232,15 +287,17 @@ function PhoneApp() {
           {/* Inner Glass Smartphone Display */}
           <div className="phone-screen-sheen relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[22px] bg-[#0B0814] ring-1 ring-white/10 sm:rounded-[38px]">
             {/* Dreamy Pixel-Art Twilight Wallpaper (under Lock & Home screens) */}
-            {(locked || activeApp === "home") && <Wallpaper dimmed={!locked && activeApp === "home"} />}
+            {power !== "off" && (locked || activeApp === "home") && <Wallpaper dimmed={!locked && activeApp === "home"} />}
 
             {/* Persistent Smartphone Status Bar */}
-            <StatusBar
-              showClock={!locked}
-              soundEnabled={settings.soundEnabled}
-              onToggleSound={toggleSound}
-              isPlayingMusic={music.isPlaying}
-            />
+            {power === "on" && (
+              <StatusBar
+                showClock={!locked}
+                soundEnabled={settings.soundEnabled}
+                onToggleSound={toggleSound}
+                isPlayingMusic={music.isPlaying}
+              />
+            )}
 
             {/* Hardware Volume HUD Overlay */}
             {volumeHud !== null && (
@@ -260,7 +317,22 @@ function PhoneApp() {
             )}
 
             {/* Screen Body (Lock Screen, Home Screen, or Active App) */}
-            <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden">
+            {power === "off" ? (
+              <button
+                type="button"
+                onClick={startBoot}
+                aria-label="Power on Pocket Garden"
+                className="relative z-10 flex flex-1 flex-col items-center justify-center gap-4 bg-[#050309]"
+              >
+                <span className="h-2.5 w-2.5 rounded-full bg-[#D3C2EE] shadow-[0_0_18px_6px_rgba(169,146,210,0.55)]" style={{ animation: "powerDot 900ms ease-out both" }} />
+                <span className="font-vt text-[15px] tracking-wide text-[#A992D2]/80">tap to power on</span>
+              </button>
+            ) : (
+            <div
+              key={locked ? "lock" : activeApp}
+              inert={power === "booting"}
+              className={`app-screen relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden app-open-${locked ? "lock" : activeApp}`}
+            >
               {locked ? (
                 <LockScreen
                   greeting={settings.lockGreeting}
@@ -294,6 +366,8 @@ function PhoneApp() {
                   trackNotes={settings.trackNotes}
                   onUpdateTrackNote={updateTrackNote}
                 />
+              ) : activeApp === "documents" ? (
+                <DocumentsApp onBack={() => navigate("home")} letter={lettersState.main} />
               ) : activeApp === "calendar" ? (
                 <CalendarApp onBack={() => navigate("home")} />
               ) : activeApp === "youtube" ? (
@@ -308,8 +382,50 @@ function PhoneApp() {
                 <MysteryGardenApp onBack={() => navigate("home")} />
               )}
             </div>
+            )}
+
+            {/* Quick Settings: pull down from the top edge when unlocked */}
+            {power === "on" && !locked && (
+              <>
+                <QuickSettingsPull onDrag={setQsDrag} onOpen={() => setQsOpen(true)} />
+                <QuickSettings
+                  open={qsOpen}
+                  drag={qsDrag}
+                  onDrag={setQsDrag}
+                  onClose={() => setQsOpen(false)}
+                  soundOn={settings.soundEnabled}
+                  onToggleSound={toggleSound}
+                  startupAnimation={settings.startupAnimation}
+                  onToggleStartup={() => updateSettings({ startupAnimation: !settings.startupAnimation })}
+                  doNotDisturb={settings.doNotDisturb}
+                  onToggleDnd={() => updateSettings({ doNotDisturb: !settings.doNotDisturb })}
+                  reduceMotion={settings.reduceMotion}
+                  onToggleReduceMotion={() => updateSettings({ reduceMotion: !settings.reduceMotion })}
+                  letterNotice={settings.letterNoticeCleared ? null : LOCK_NOTIFICATION}
+                  onClearLetterNotice={() => updateSettings({ letterNoticeCleared: true })}
+                  onOpenApp={(id) => {
+                    setQsOpen(false);
+                    setQsDrag(null);
+                    navigate(id);
+                  }}
+                  onRestart={startBoot}
+                  onShutDown={shutDown}
+                />
+              </>
+            )}
+
+            {/* Cinematic power-on: shown on load and on Restart, never when switching apps */}
+            {power === "booting" && (
+              <PowerOn
+                greeting={settings.lockGreeting}
+                soundOn={settings.soundEnabled && !settings.doNotDisturb}
+                tasks={bootTasks}
+                onDone={() => setPower("on")}
+              />
+            )}
 
             {/* Realistic Bottom Smartphone Home Gesture Bar */}
+            {power === "on" && (
             <div className="relative z-40 flex h-6 shrink-0 items-center justify-center bg-transparent pb-1">
               <button
                 type="button"
@@ -321,6 +437,7 @@ function PhoneApp() {
                 <span className="block h-[4px] w-28 rounded-full bg-[#F5EFFC]/55 transition-all duration-200 group-hover:w-32 group-hover:bg-[#E8B4CB] group-active:scale-95" />
               </button>
             </div>
+            )}
           </div>
         </div>
       </section>

@@ -142,6 +142,20 @@ class SoundEngine {
     this.tone(783.99, 0.14, 0.24, "sine", 0.07);
   }
 
+  /** Soft rising chime for the power-on sequence. */
+  public powerOn() {
+    this.tone(196, 0, 0.5, "sine", 0.035);
+    this.tone(392, 0.12, 0.6, "triangle", 0.04);
+    this.tone(587.33, 0.3, 0.8, "sine", 0.045);
+  }
+
+  /** Falling tones for shutting down. */
+  public powerOff() {
+    this.tone(587.33, 0, 0.25, "sine", 0.04);
+    this.tone(392, 0.16, 0.3, "triangle", 0.035);
+    this.tone(196, 0.36, 0.5, "sine", 0.03);
+  }
+
   public lock() {
     this.tone(440, 0, 0.08, "sine", 0.045);
     this.tone(329.63, 0.05, 0.12, "sine", 0.04);

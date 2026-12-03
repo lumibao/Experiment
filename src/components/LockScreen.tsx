@@ -1,8 +1,9 @@
-import { useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Check, ChevronUp, Pause, Pencil, Play, SkipForward } from "lucide-react";
 import type { NowPlayingSummary } from "../types";
 import { useNow } from "../hooks/useNow";
 import { sound } from "../sound";
+import { useSwipe } from "../hooks/useSwipe";
 import { DEFAULT_LOCK_GREETING, LOCK_NOTIFICATION, TIME_GREETINGS } from "../content";
 import { PixelLettersIcon, PixelMusicIcon } from "./PixelArt";
 
@@ -27,7 +28,7 @@ export function LockScreen({ greeting, onUpdateGreeting, onUnlock, nowPlaying }:
   const now = useNow(10_000);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(greeting);
-  const swipeStartY = useRef<number | null>(null);
+  const [lift, setLift] = useState(0);
 
   const clock = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: true });
   const date = now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
@@ -37,16 +38,20 @@ export function LockScreen({ greeting, onUpdateGreeting, onUnlock, nowPlaying }:
     onUnlock();
   };
 
-  // A swipe up (or a plain tap) anywhere on the lock screen opens the phone.
-  const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!editing) swipeStartY.current = e.clientY;
-  };
-  const handlePointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (swipeStartY.current === null) return;
-    const dy = swipeStartY.current - e.clientY;
-    swipeStartY.current = null;
-    if (dy > 36 || Math.abs(dy) < 10) unlock();
-  };
+  // Swipe up follows the finger and unlocks past the commit distance; a plain tap also unlocks.
+  const swipe = useSwipe({
+    directions: ["up"],
+    commitDistance: 96,
+    flickVelocity: 0.5,
+    onMove: (p) => setLift(p),
+    onCommit: () => {
+      setLift(0);
+      unlock();
+    },
+    onCancel: () => setLift(0),
+    onTap: unlock,
+    ignore: () => editing,
+  });
 
   const saveGreeting = (e: FormEvent) => {
     e.preventDefault();
@@ -58,10 +63,11 @@ export function LockScreen({ greeting, onUpdateGreeting, onUnlock, nowPlaying }:
   return (
     <div
       className="relative flex min-h-0 flex-1 touch-none select-none flex-col items-center overflow-hidden px-5 pb-5 pt-9 text-center"
-      onPointerDown={handlePointerDown}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={() => {
-        swipeStartY.current = null;
+      {...swipe}
+      style={{
+        transform: lift > 0 ? `translate3d(0, ${-lift * 0.35}px, 0)` : undefined,
+        opacity: lift > 0 ? Math.max(0.35, 1 - lift / 260) : undefined,
+        transition: lift > 0 ? "none" : "transform 320ms cubic-bezier(.2,.8,.2,1), opacity 320ms",
       }}
     >
       <p className="font-vt text-[17px] capitalize tracking-wide text-[#D3C2EE]">{date}</p>

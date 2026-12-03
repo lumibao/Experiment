@@ -1,4 +1,15 @@
-export type AppId = "home" | "memories" | "letters" | "music" | "mystery" | "calendar" | "youtube" | "camera" | "arcade" | "adventure";
+export type AppId =
+  | "home"
+  | "memories"
+  | "letters"
+  | "documents"
+  | "music"
+  | "mystery"
+  | "calendar"
+  | "youtube"
+  | "camera"
+  | "arcade"
+  | "adventure";
 
 /** An imported photo or video in the Gallery (stored in IndexedDB). */
 export interface GalleryMediaRecord {
@@ -100,6 +111,14 @@ export interface PhoneSettings {
   lockGreeting: string;
   soundEnabled: boolean;
   trackNotes: Record<TrackDefinition["id"], string>;
+  /** Cinematic power-on on load and restart. Off: the phone wakes straight to the lock screen. */
+  startupAnimation: boolean;
+  /** Mutes sound effects and hides notifications inside Pocket Garden. Music keeps playing. */
+  doNotDisturb: boolean;
+  /** In-app choice that cuts motion down to fades, on top of the device setting. */
+  reduceMotion: boolean;
+  /** The letter notice was cleared from Quick Settings. */
+  letterNoticeCleared: boolean;
 }
 
 export const PLAYLIST: TrackDefinition[] = [
@@ -192,6 +211,10 @@ export const DEFAULT_SETTINGS: PhoneSettings = {
     "about-you": PLAYLIST[1].defaultNote,
     palagi: PLAYLIST[2].defaultNote,
   },
+  startupAnimation: true,
+  doNotDisturb: false,
+  reduceMotion: false,
+  letterNoticeCleared: false,
 };
 
 /** What the Lock Screen and Home Screen need to show a now-playing card. */

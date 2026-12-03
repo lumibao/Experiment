@@ -1,7 +1,17 @@
 import { flushSync } from "react-dom";
 
-/** True when the device asks for less motion (Settings > Accessibility > Reduce motion). */
+/** "system" follows the device's reduce-motion setting. "reduced" is the in-app Quick Settings choice. */
+export type MotionMode = "system" | "reduced";
+
+let motionMode: MotionMode = "system";
+
+export function setMotionMode(mode: MotionMode): void {
+  motionMode = mode;
+}
+
+/** True when animations should be cut down to fades or skipped. */
 export function prefersReducedMotion(): boolean {
+  if (motionMode === "reduced") return true;
   return typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 }
 
