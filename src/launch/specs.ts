@@ -4,7 +4,7 @@ import type { AppId } from "../types";
 export type OpenableApp = Exclude<AppId, "home">;
 
 /** Which decorative cover plays while an app is opening. */
-export type VeilKind = "grid" | "paper" | "vinyl" | "calendar" | "bloom" | "pixel" | "iris" | "play";
+export type VeilKind = "grid" | "paper" | "vinyl" | "calendar" | "bloom" | "pixel" | "iris" | "play" | "bubble" | "sheet";
 
 export interface Rect {
   x: number;
@@ -23,7 +23,7 @@ export interface LaunchSpec {
   label: string;
 }
 
-/** One personality per app. Apps that do not exist in this phone (Messages, Settings) have no entry. */
+/** One personality per app. */
 export const LAUNCH_SPECS: Record<OpenableApp, LaunchSpec> = {
   memories: { duration: 560, veil: "grid", accent: "#A992D2", label: "Memories" },
   letters: { duration: 620, veil: "paper", accent: "#E8B4CB", label: "Letters" },
@@ -35,6 +35,9 @@ export const LAUNCH_SPECS: Record<OpenableApp, LaunchSpec> = {
   arcade: { duration: 620, veil: "pixel", accent: "#8C64AE", label: "Arcade" },
   camera: { duration: 520, veil: "iris", accent: "#D3C2EE", label: "Camera" },
   youtube: { duration: 420, veil: "play", accent: "#E8B4CB", label: "YouTube" },
+  messages: { duration: 600, veil: "bubble", accent: "#9FD3C7", label: "Messages" },
+  // Settings is the quickest: thin rows slide in, nothing else moves.
+  settings: { duration: 300, veil: "sheet", accent: "#D3C2EE", label: "Settings" },
 };
 
 export const EASE_OUT = "cubic-bezier(.2,.8,.2,1)";

@@ -77,6 +77,24 @@ export function LaunchVeil({ kind, duration, accent }: LaunchVeilProps) {
         </div>
       )}
 
+      {kind === "bubble" && (
+        <div className="veil-bubble">
+          <span className="veil-bubble-shape">
+            <span className="veil-bubble-dot" style={cssVars({ "--d": "180ms" })} />
+            <span className="veil-bubble-dot" style={cssVars({ "--d": "260ms" })} />
+            <span className="veil-bubble-dot" style={cssVars({ "--d": "340ms" })} />
+          </span>
+        </div>
+      )}
+
+      {kind === "sheet" && (
+        <div className="veil-sheet-rows">
+          {[0, 1, 2, 3].map((i) => (
+            <span key={i} className="veil-row" style={cssVars({ "--d": `${i * 35}ms` })} />
+          ))}
+        </div>
+      )}
+
       {kind === "iris" && <div className="veil-iris" />}
 
       {kind === "play" && (

@@ -9,7 +9,9 @@ export type AppId =
   | "youtube"
   | "camera"
   | "arcade"
-  | "adventure";
+  | "adventure"
+  | "messages"
+  | "settings";
 
 /** An imported photo or video in the Gallery (stored in IndexedDB). */
 export interface GalleryMediaRecord {

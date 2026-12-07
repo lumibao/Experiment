@@ -19,6 +19,8 @@ import { PowerOn, type BootTask } from "./boot/PowerOn";
 import { QuickSettings, QuickSettingsPull } from "./components/QuickSettings";
 import { DocumentsApp } from "./documents/DocumentsApp";
 import { LOCK_NOTIFICATION } from "./content";
+import { MessagesApp } from "./messages/MessagesApp";
+import { SettingsApp } from "./settings/SettingsApp";
 import { useMusicPlayer } from "./hooks/useMusicPlayer";
 import { detectPlatform, type Platform } from "./platform";
 import { DeviceGate } from "./components/DeviceGate";
@@ -310,6 +312,26 @@ function PhoneApp() {
     }
     if (app === "documents") {
       return <DocumentsApp onBack={() => navigate("home")} letter={lettersState.main} />;
+    }
+    if (app === "messages") {
+      return (
+        <MessagesApp
+          onBack={() => navigate("home")}
+          onOpenLetters={() => navigate("letters")}
+          lockGreeting={settings.lockGreeting}
+          letterNoticeCleared={settings.letterNoticeCleared}
+        />
+      );
+    }
+    if (app === "settings") {
+      return (
+        <SettingsApp
+          onBack={() => navigate("home")}
+          settings={settings}
+          onToggleSound={toggleSound}
+          onUpdate={updateSettings}
+        />
+      );
     }
     if (app === "calendar") return <CalendarApp onBack={() => navigate("home")} />;
     if (app === "youtube") return <YouTubeApp onBack={() => navigate("home")} />;

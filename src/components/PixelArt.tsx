@@ -436,3 +436,58 @@ const DOCUMENT_ROWS = [
 export function PixelDocumentsIcon({ size = 42 }: { size?: number }) {
   return <PixelSprite rows={DOCUMENT_ROWS} palette={{ k: "#24153B", W: "#F6EEDC", L: "#C98AA6" }} size={size} />;
 }
+
+const BUBBLE_ROWS = [
+  "..kkkkkkkkkkkk..",
+  ".kWWWWWWWWWWWWk.",
+  "kWWWWWWWWWWWWWWk",
+  "kWWWWWWWWWWWWWWk",
+  "kWWWDDWDDWDDWWWk",
+  "kWWWDDWDDWDDWWWk",
+  "kWWWWWWWWWWWWWWk",
+  "kWWWWWWWWWWWWWWk",
+  ".kWWWWWWWWWWWWk.",
+  "..kkkkkkkkkkkk..",
+  "..kk............",
+];
+
+/** Speech bubble with three typing dots (Messages). */
+export function PixelMessagesIcon({ size = 42 }: { size?: number }) {
+  return (
+    <PixelSprite
+      rows={BUBBLE_ROWS}
+      palette={{ k: K, W: "#F3EAF0", D: "#24153B" }}
+      size={size}
+      label="Messages"
+    />
+  );
+}
+
+const SLIDER_ROWS = [
+  "................",
+  "................",
+  "....YYY.........",
+  "..BBYYYBBBBBBB..",
+  "..BBYYYBBBBBBB..",
+  "....YYY.........",
+  ".........YYY....",
+  "..BBBBBBBYYYBB..",
+  "..BBBBBBBYYYBB..",
+  ".........YYY....",
+  ".....YYY........",
+  "..BBBYYYBBBBBB..",
+  "..BBBYYYBBBBBB..",
+  ".....YYY........",
+];
+
+/** Three slider bars with knobs (Settings). */
+export function PixelSettingsIcon({ size = 42 }: { size?: number }) {
+  return (
+    <PixelSprite
+      rows={SLIDER_ROWS}
+      palette={{ B: "#A992D2", Y: "#F3E6C8" }}
+      size={size}
+      label="Settings"
+    />
+  );
+}

@@ -794,6 +794,72 @@ input[type="range"].pg-slider::-moz-range-thumb {
   100% { opacity: 1; transform: scale(1.2); }
 }
 
+/* Messages: a speech bubble swells from the middle while typing dots blink. */
+.launch-veil.veil-bubble,
+.launch-veil.veil-sheet {
+  background: rgba(11, 9, 20, 0.86);
+}
+.veil-bubble {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.veil-bubble-shape {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 116px;
+  height: 64px;
+  border-radius: 32px 32px 32px 10px;
+  background: linear-gradient(135deg, #9fd3c7, #6fa9c7);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  animation: veilBubble var(--dur) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.veil-bubble-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #0e0a18;
+  animation: veilDot 520ms ease-in-out var(--d) infinite;
+}
+@keyframes veilBubble {
+  0% { opacity: 0; transform: scale(0.2); }
+  40% { opacity: 1; transform: scale(1.04); }
+  100% { opacity: 1; transform: scale(1.4); }
+}
+@keyframes veilDot {
+  0%, 100% { opacity: 0.25; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(-3px); }
+}
+
+/* Settings: thin rows slide in from the right, quick and plain. */
+.veil-sheet-rows {
+  position: absolute;
+  inset: 24% 12%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+}
+.veil-row {
+  display: block;
+  height: 14px;
+  border-radius: 7px;
+  background: rgba(211, 194, 238, 0.28);
+  animation: veilRow var(--dur) cubic-bezier(0.2, 0.8, 0.2, 1) var(--d) both;
+}
+.veil-row:nth-child(2n) {
+  width: 72%;
+  margin-left: auto;
+}
+@keyframes veilRow {
+  0% { opacity: 0; transform: translateX(40px); }
+  50% { opacity: 1; transform: translateX(0); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
 /* Recent apps: a blurred backdrop, then cards rise in one after another. */
 .recents-backdrop {
   background: linear-gradient(180deg, rgba(8, 6, 15, 0.82), rgba(23, 17, 38, 0.94));
