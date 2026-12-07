@@ -81,7 +81,8 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     needs: [web, apk]
-    if: ${{ always() && needs.web.result == 'success' }}
+    # Only main publishes. The github-pages environment rejects other branches.
+    if: ${{ always() && needs.web.result == 'success' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages

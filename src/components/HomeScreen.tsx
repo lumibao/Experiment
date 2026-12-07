@@ -5,14 +5,15 @@ import { useNow } from "../hooks/useNow";
 import type { AppId, NowPlayingSummary } from "../types";
 import { sound } from "../sound";
 import { HOLD_NOTE, HOME_GREETING, HOME_GREETING_SUB, STAR_NOTE } from "../content";
-import { PixelCalendarIcon, PixelArcadeIcon, PixelCameraIcon, PixelDocumentsIcon, PixelLettersIcon, PixelMemoriesIcon, PixelMusicIcon, PixelStar, PixelTulip, PixelYouTubeIcon } from "./PixelArt";
+import { PixelCalendarIcon, PixelArcadeIcon, PixelCameraIcon, PixelDocumentsIcon, PixelLettersIcon, PixelMemoriesIcon, PixelMessagesIcon, PixelMusicIcon, PixelSettingsIcon, PixelStar, PixelTulip, PixelYouTubeIcon } from "./PixelArt";
 import { DownloadSheet } from "./DownloadSheet";
 import { detectPlatform } from "../platform";
+import { registerTile, rectOf, type Rect } from "../launch/specs";
 
 type OpenableApp = Exclude<AppId, "home">;
 
 interface HomeScreenProps {
-  onOpenApp: (id: OpenableApp) => void;
+  onOpenApp: (id: OpenableApp, origin?: Rect) => void;
   onLockPhone: () => void;
   memoriesCount: number;
   secretLetterUnlocked: boolean;
@@ -27,9 +28,11 @@ const TILES: Array<{ id: OpenableApp; label: string; sub: string; tilt: string; 
   { id: "arcade", label: "Arcade", sub: "four little games", tilt: "-1.4deg", lift: "-2px" },
   { id: "adventure", label: "Adventure", sub: "the starbound trip", tilt: "1deg", lift: "4px" },
   { id: "letters", label: "Letters", sub: "for you", tilt: "1.6deg", lift: "-4px" },
+  { id: "messages", label: "Messages", sub: "little notes", tilt: "-1.6deg", lift: "3px" },
   { id: "documents", label: "Documents", sub: "our little archive", tilt: "-1.2deg", lift: "2px" },
   { id: "music", label: "Our Songs", sub: "side A", tilt: "1.2deg", lift: "-2px" },
   { id: "mystery", label: "Mystery", sub: "the garden", tilt: "-1.8deg", lift: "6px" },
+  { id: "settings", label: "Settings", sub: "the small knobs", tilt: "1.1deg", lift: "-1px" },
 ];
 
 /* Where the wandering tulip rests, as % of the little garden strip. */
@@ -71,9 +74,10 @@ export function HomeScreen({ onOpenApp, onLockPhone, memoriesCount, secretLetter
     toastTimer.current = window.setTimeout(() => setToast(null), 4200);
   };
 
-  const openApp = (id: OpenableApp) => {
+  // origin is the icon's on-screen box, so the app grows out of the icon that was tapped.
+  const openApp = (id: OpenableApp, origin?: Rect) => {
     sound.appOpen();
-    onOpenApp(id);
+    onOpenApp(id, origin);
   };
 
   // Tapping the wallpaper releases a little floating tulip.
@@ -124,13 +128,17 @@ export function HomeScreen({ onOpenApp, onLockPhone, memoriesCount, secretLetter
             <button
               key={tile.id}
               type="button"
-              onClick={() => openApp(tile.id)}
+              onClick={(e) => {
+                const icon = e.currentTarget.querySelector(".glass-icon-tile");
+                openApp(tile.id, icon ? rectOf(icon) : undefined);
+              }}
               aria-label={`Open ${tile.label}`}
               className="group flex w-[118px] flex-col items-center transition active:scale-95"
               style={{ transform: `translateY(${tile.lift})` }}
             >
               <span className="relative">
                 <span
+                  ref={(el) => registerTile(tile.id, el)}
                   className="glass-icon-tile grid h-[74px] w-[74px] place-items-center rounded-[22px] transition group-hover:border-[#E8B4C8]/50"
                   style={{ transform: `rotate(${tile.tilt})` }}
                 >
@@ -144,6 +152,8 @@ export function HomeScreen({ onOpenApp, onLockPhone, memoriesCount, secretLetter
                   {tile.id === "camera" && <PixelCameraIcon size={42} />}
                   {tile.id === "arcade" && <PixelArcadeIcon size={42} />}
                   {tile.id === "adventure" && <PixelStar size={40} />}
+                  {tile.id === "messages" && <PixelMessagesIcon size={42} />}
+                  {tile.id === "settings" && <PixelSettingsIcon size={42} />}
                 </span>
                 {tile.id === "memories" && memoriesCount > 0 && (
                   <span className="absolute -right-2 -top-2 grid h-5 min-w-[20px] place-items-center rounded-full bg-[#F3E6C8] px-1 font-vt text-[14px] leading-none text-[#24153B]">
