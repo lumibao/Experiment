@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { AppId } from "../types";
 import { prefersReducedMotion, transitionSwap } from "../motion";
 import { EASE_OUT, LAUNCH_SPECS, centerBox, rectOf, tileRect, windowFrame, type OpenableApp, type Rect } from "./specs";
@@ -30,6 +30,9 @@ export function useAppLaunch() {
   const homeRef = useRef<HTMLDivElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
   const busyRef = useRef(false);
+  // A tap that arrives mid-transition (Back during an opening, or a tile during a closing) is
+  // remembered and run once the current transition finishes, instead of being dropped.
+  const queuedRef = useRef<(() => void) | null>(null);
   // Read by the stable callbacks below so they never act on a stale screen.
   const activeRef = useRef<AppId>("home");
   activeRef.current = activeApp;
@@ -40,7 +43,11 @@ export function useAppLaunch() {
 
   const openApp = useCallback(
     (app: OpenableApp, origin?: Rect | null) => {
-      if (busyRef.current || activeRef.current !== "home") return;
+      if (busyRef.current) {
+        queuedRef.current = () => openApp(app, origin);
+        return;
+      }
+      if (activeRef.current !== "home") return;
       busyRef.current = true;
       touchRecent(app);
       if (prefersReducedMotion()) {
@@ -54,8 +61,12 @@ export function useAppLaunch() {
   );
 
   const closeApp = useCallback(() => {
+    if (busyRef.current) {
+      queuedRef.current = () => closeApp();
+      return;
+    }
     const current = activeRef.current;
-    if (busyRef.current || current === "home") return;
+    if (current === "home") return;
     busyRef.current = true;
     if (prefersReducedMotion()) {
       busyRef.current = false;
@@ -65,9 +76,26 @@ export function useAppLaunch() {
     setLaunch({ kind: "close", app: current, origin: null });
   }, []);
 
+  // Once a transition has settled, run the tap that arrived during it. Runs after React has
+  // committed the new screen, so the callbacks see the settled app.
+  useEffect(() => {
+    if (launch || busyRef.current) return;
+    const next = queuedRef.current;
+    if (next) {
+      queuedRef.current = null;
+      next();
+    }
+  }, [launch, activeApp]);
+
   /** Any screen change: opens from home, shrinks back from an app, or crossfades between apps. */
   const navigate = useCallback(
     (id: AppId, origin?: Rect | null) => {
+      // A tap during a transition is remembered and replayed once it settles, so a tile tapped
+      // while an app is still closing is not lost.
+      if (busyRef.current) {
+        queuedRef.current = () => navigate(id, origin);
+        return;
+      }
       if (id === "home") {
         closeApp();
         return;
@@ -76,10 +104,11 @@ export function useAppLaunch() {
         openApp(id, origin);
         return;
       }
-      if (busyRef.current) return;
+      if (activeRef.current === id) return;
       touchRecent(id);
       transitionSwap(() => setActiveApp(id));
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [closeApp, openApp, touchRecent]
   );
 
@@ -197,6 +226,7 @@ export function useAppLaunch() {
   /** Instant reset to the Home Screen (used when the phone restarts under the boot overlay). */
   const resetScreen = useCallback(() => {
     busyRef.current = false;
+    queuedRef.current = null;
     setLaunch(null);
     setRecentsOpen(false);
     setActiveApp("home");

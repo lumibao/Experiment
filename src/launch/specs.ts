@@ -38,6 +38,8 @@ export const LAUNCH_SPECS: Record<OpenableApp, LaunchSpec> = {
   messages: { duration: 600, veil: "bubble", accent: "#9FD3C7", label: "Messages" },
   // Settings is the quickest: thin rows slide in, nothing else moves.
   settings: { duration: 300, veil: "sheet", accent: "#D3C2EE", label: "Settings" },
+  calculator: { duration: 480, veil: "grid", accent: "#C6A6F2", label: "Calculator" },
+  clock: { duration: 520, veil: "iris", accent: "#F3E6C8", label: "Clock" },
 };
 
 export const EASE_OUT = "cubic-bezier(.2,.8,.2,1)";

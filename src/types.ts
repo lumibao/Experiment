@@ -11,7 +11,9 @@ export type AppId =
   | "arcade"
   | "adventure"
   | "messages"
-  | "settings";
+  | "settings"
+  | "calculator"
+  | "clock";
 
 /** An imported photo or video in the Gallery (stored in IndexedDB). */
 export interface GalleryMediaRecord {

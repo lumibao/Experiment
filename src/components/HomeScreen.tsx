@@ -5,7 +5,7 @@ import { useNow } from "../hooks/useNow";
 import type { AppId, NowPlayingSummary } from "../types";
 import { sound } from "../sound";
 import { HOLD_NOTE, HOME_GREETING, HOME_GREETING_SUB, STAR_NOTE } from "../content";
-import { PixelCalendarIcon, PixelArcadeIcon, PixelCameraIcon, PixelDocumentsIcon, PixelLettersIcon, PixelMemoriesIcon, PixelMessagesIcon, PixelMusicIcon, PixelSettingsIcon, PixelStar, PixelTulip, PixelYouTubeIcon } from "./PixelArt";
+import { PixelCalendarIcon, PixelArcadeIcon, PixelCalculatorIcon, PixelClockIcon, PixelCameraIcon, PixelDocumentsIcon, PixelLettersIcon, PixelMemoriesIcon, PixelMessagesIcon, PixelMusicIcon, PixelSettingsIcon, PixelStar, PixelTulip, PixelYouTubeIcon } from "./PixelArt";
 import { DownloadSheet } from "./DownloadSheet";
 import { detectPlatform } from "../platform";
 import { registerTile, rectOf, type Rect } from "../launch/specs";
@@ -33,6 +33,8 @@ const TILES: Array<{ id: OpenableApp; label: string; sub: string; tilt: string; 
   { id: "music", label: "Our Songs", sub: "side A", tilt: "1.2deg", lift: "-2px" },
   { id: "mystery", label: "Mystery", sub: "the garden", tilt: "-1.8deg", lift: "6px" },
   { id: "settings", label: "Settings", sub: "the small knobs", tilt: "1.1deg", lift: "-1px" },
+  { id: "calculator", label: "Calculator", sub: "for the sums", tilt: "-1.3deg", lift: "2px" },
+  { id: "clock", label: "Clock", sub: "tick, tock", tilt: "1.5deg", lift: "-3px" },
 ];
 
 /* Where the wandering tulip rests, as % of the little garden strip. */
@@ -154,6 +156,8 @@ export function HomeScreen({ onOpenApp, onLockPhone, memoriesCount, secretLetter
                   {tile.id === "adventure" && <PixelStar size={40} />}
                   {tile.id === "messages" && <PixelMessagesIcon size={42} />}
                   {tile.id === "settings" && <PixelSettingsIcon size={42} />}
+                  {tile.id === "calculator" && <PixelCalculatorIcon size={42} />}
+                  {tile.id === "clock" && <PixelClockIcon size={42} />}
                 </span>
                 {tile.id === "memories" && memoriesCount > 0 && (
                   <span className="absolute -right-2 -top-2 grid h-5 min-w-[20px] place-items-center rounded-full bg-[#F3E6C8] px-1 font-vt text-[14px] leading-none text-[#24153B]">
