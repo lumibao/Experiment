@@ -491,3 +491,65 @@ export function PixelSettingsIcon({ size = 42 }: { size?: number }) {
     />
   );
 }
+
+const CALCULATOR_ROWS = [
+  "................",
+  "...kkkkkkkkkk...",
+  "..kBkkkkkkkkBk..",
+  "..kBSSSSSSSSBk..",
+  "..kBSSSSSSSSBk..",
+  "..kBSSSSSSSSBk..",
+  "..kBkkkkkkkkBk..",
+  "..kBBBBBBBBBBk..",
+  "..kBWWBWWBYYBk..",
+  "..kBBBBBBBBBBk..",
+  "..kBWWBWWBYYBk..",
+  "..kBBBBBBBBBBk..",
+  "..kBWWBWWBYYBk..",
+  "..kBBBBBBBBBBk..",
+  "...kkkkkkkkkk...",
+  "................",
+];
+
+/** Pocket calculator with an LCD screen and a keypad (Calculator). */
+export function PixelCalculatorIcon({ size = 42 }: { size?: number }) {
+  return (
+    <PixelSprite
+      rows={CALCULATOR_ROWS}
+      palette={{ k: K, B: "#8C64AE", S: "#CFEDE6", W: "#F3EAF0", Y: "#E8B4CB" }}
+      size={size}
+      label="Calculator"
+    />
+  );
+}
+
+const CLOCK_ROWS = [
+  ".......kk.......",
+  "....kkkkkkkk....",
+  "...kkWWkWWWkk...",
+  "..kkWWWkWWWWkk..",
+  ".kkWWWWWDWWWWkk.",
+  ".kWWWWWWWWWWWWk.",
+  ".kWWWWWWDWWWWWk.",
+  "kkkkWWWWWWWWkkkk",
+  "kkWWWWWWDWDWWWkk",
+  ".kWWWWWWWWWWWWk.",
+  ".kWWWWWWWWWWWWk.",
+  ".kkWWWWWWWWWWkk.",
+  "..kkWWWkWWWWkk..",
+  "...kkWWkWWWkk...",
+  "....kkkkkkkk....",
+  ".......kk.......",
+];
+
+/** Round clock face with hands (Clock). */
+export function PixelClockIcon({ size = 42 }: { size?: number }) {
+  return (
+    <PixelSprite
+      rows={CLOCK_ROWS}
+      palette={{ k: K, W: "#FFFDF4", D: "#8C64AE" }}
+      size={size}
+      label="Clock"
+    />
+  );
+}

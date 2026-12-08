@@ -1,8 +1,13 @@
 name: Publish Pocket Garden site
 
-# Builds the single-file web app and publishes it to GitHub Pages.
-# The Android APK is built in its own job and added to the site under /downloads/.
-# If the APK build fails, the website still publishes; the "Get the app" button then says the file isn't ready.
+# Builds the web app and publishes it with the official GitHub Pages flow:
+#   apk   -> builds the Android APK (optional; the site still publishes without it)
+#   site  -> builds the website, adds the APK under /downloads/, uploads ONE Pages artifact
+#   deploy -> publishes that artifact (main only)
+#
+# Only the "site" job uploads a Pages artifact, and only once per run attempt. Its name includes
+# the run id and attempt, so a re-run can never find two artifacts with the same name.
+# Pages must use the "GitHub Actions" build source (Settings > Pages > Build and deployment).
 
 on:
   push:
@@ -14,44 +19,24 @@ permissions:
   pages: write
   id-token: write
 
+# One deployment at a time per repository. A running deployment is never cancelled, because
+# cancelling mid-publish can leave the site half-updated.
 concurrency:
-  group: pages-${{ github.ref }}
-  cancel-in-progress: true
+  group: pages
+  cancel-in-progress: false
 
 jobs:
-  web:
-    name: Build web site
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npx tsc --noEmit
-      - run: npm run build
-      - name: Assemble the site
-        run: |
-          touch dist/.nojekyll
-          ls -la dist
-      - uses: actions/upload-artifact@v4
-        with:
-          name: site-web
-          path: dist/
-          retention-days: 7
-
   apk:
     name: Build Android APK
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
@@ -72,27 +57,33 @@ jobs:
         run: |
           mkdir -p apk-out
           cp android/app/build/outputs/apk/debug/app-debug.apk apk-out/pocket-garden.apk
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: apk
           path: apk-out/pocket-garden.apk
           retention-days: 7
+          # A re-run of this job replaces the earlier file instead of failing on a name conflict.
+          overwrite: true
 
-  deploy:
-    name: Deploy to GitHub Pages
-    needs: [web, apk]
-    # Only main publishes. The github-pages environment rejects other branches.
-    if: ${{ always() && needs.web.result == 'success' && github.ref == 'refs/heads/main' }}
+  site:
+    name: Build and package the website
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    needs: apk
+    # Runs even when the APK build failed; the site then says the APK isn't ready yet.
+    if: ${{ !cancelled() }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          name: site-web
-          path: site
-      - uses: actions/download-artifact@v4
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run build
+      - name: Assemble the site
+        run: touch dist/.nojekyll
+      - name: Fetch the APK (if it was built)
+        uses: actions/download-artifact@v8
         with:
           name: apk
           path: apk-out
@@ -100,14 +91,32 @@ jobs:
       - name: Add the Android file to the site (if it was built)
         run: |
           if [ -f apk-out/pocket-garden.apk ]; then
-            mkdir -p site/downloads
-            cp apk-out/pocket-garden.apk site/downloads/pocket-garden.apk
+            mkdir -p dist/downloads
+            cp apk-out/pocket-garden.apk dist/downloads/pocket-garden.apk
             echo "APK added."
           else
             echo "No APK this run; the site will show the 'not ready yet' message."
           fi
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v6
+      - name: Upload the Pages artifact
+        uses: actions/upload-pages-artifact@v5
         with:
-          path: site
-      - id: deployment
-        uses: actions/deploy-pages@v4
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist
+          retention-days: 7
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: site
+    # Only main publishes. Other branches build and check the site but never change the live one.
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish the artifact from this run attempt
+        id: deployment
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
