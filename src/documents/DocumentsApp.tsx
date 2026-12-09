@@ -5,6 +5,7 @@ import { useSwipe, type SwipeDir } from "../hooks/useSwipe";
 import { sound } from "../sound";
 import { prefersReducedMotion } from "../motion";
 import { PixelDocumentsIcon } from "../components/PixelArt";
+import { buildLongLetter } from "./longLetter";
 import {
   buildAnniversaryLetter,
   loadDocumentsState,
@@ -26,7 +27,7 @@ export function DocumentsApp({ onBack, letter }: DocumentsAppProps) {
   const [closing, setClosing] = useState(false);
   const timerRef = useRef<number | null>(null);
 
-  const documents = useMemo<PocketDocument[]>(() => [buildAnniversaryLetter(letter)], [letter]);
+  const documents = useMemo<PocketDocument[]>(() => [buildLongLetter(), buildAnniversaryLetter(letter)], [letter]);
   const openDoc = documents.find((d) => d.id === openId) ?? null;
 
   const persist = (patch: Partial<DocumentsState>) => {

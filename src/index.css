@@ -888,3 +888,22 @@ input[type="range"].pg-slider::-moz-range-thumb {
     animation: none !important;
   }
 }
+
+/* Passcode pad: a wrong code shakes the indicators; the pad itself eases in. */
+@keyframes passShake {
+  0%, 100% { transform: translateX(0); }
+  18% { transform: translateX(-11px); }
+  36% { transform: translateX(10px); }
+  54% { transform: translateX(-7px); }
+  72% { transform: translateX(4px); }
+  88% { transform: translateX(-2px); }
+}
+.anim-pass-shake { animation: passShake 440ms cubic-bezier(.36,.07,.19,.97); }
+@keyframes passIn {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+.anim-pass-in { animation: passIn 380ms cubic-bezier(.2,.8,.2,1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .anim-pass-shake, .anim-pass-in { animation-duration: 0.01ms !important; }
+}

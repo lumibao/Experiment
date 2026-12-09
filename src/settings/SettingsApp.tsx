@@ -1,8 +1,12 @@
-import type { ReactNode } from "react";
-import { ArrowLeft, Bell, BellOff, Moon, Sparkles, Volume2, VolumeX } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { ArrowLeft, Bell, BellOff, KeyRound, Moon, Sparkles, Volume2, VolumeX } from "lucide-react";
 import type { PhoneSettings } from "../types";
 import { sound } from "../sound";
 import { PixelSettingsIcon } from "../components/PixelArt";
+import { PasscodeEntry } from "../components/PasscodeEntry";
+import { setPasscode, verifyPasscode } from "../security/passcode";
+
+type PasscodeStep = "current" | "new" | "confirm";
 
 interface SettingsAppProps {
   onBack: () => void;
@@ -16,6 +20,10 @@ interface SettingsAppProps {
  * device brightness or system settings, and says so.
  */
 export function SettingsApp({ onBack, settings, onToggleSound, onUpdate }: SettingsAppProps) {
+  // Changing the passcode: confirm the current one, enter a new one, then enter it again.
+  const [passcodeFlow, setPasscodeFlow] = useState<{ step: PasscodeStep; next?: string } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
   const rows: Array<{
     id: string;
     label: string;
@@ -59,7 +67,7 @@ export function SettingsApp({ onBack, settings, onToggleSound, onUpdate }: Setti
   ];
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-[#0E0A18] text-white">
+    <div className="relative flex h-full min-h-0 flex-col bg-[#0E0A18] text-white">
       <header className="flex items-center gap-2 px-4 pb-2 pt-3">
         <button
           type="button"
@@ -110,7 +118,73 @@ export function SettingsApp({ onBack, settings, onToggleSound, onUpdate }: Setti
             </button>
           </li>
         ))}
+        <li>
+          <button
+            type="button"
+            onClick={() => {
+              sound.tap();
+              setNotice(null);
+              setPasscodeFlow({ step: "current" });
+            }}
+            className="flex w-full items-center gap-3 rounded-[18px] border border-white/10 bg-white/[0.035] px-4 py-3 text-left transition active:scale-[0.985]"
+          >
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/5 text-[#A992D2]">
+              <KeyRound size={16} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-vt text-[18px] leading-tight text-[#F6EEDC]">Change passcode</span>
+              <span className="block font-vt text-[14px] text-[#A992D2]">{notice ?? "six digits, for this phone's lock"}</span>
+            </span>
+          </button>
+        </li>
       </ul>
+
+      {passcodeFlow && (
+        <div className="absolute inset-0 z-20 flex flex-col bg-[#0E0A18]">
+          {passcodeFlow.step === "current" && (
+            <PasscodeEntry
+              key="current"
+              title="Current passcode"
+              subtitle="Confirm it is you"
+              verify={async (code) => ((await verifyPasscode(code)) ? null : "Incorrect passcode")}
+              onSuccess={() => setPasscodeFlow({ step: "new" })}
+              onCancel={() => setPasscodeFlow(null)}
+            />
+          )}
+          {passcodeFlow.step === "new" && (
+            <PasscodeEntry
+              key="new"
+              title="New passcode"
+              subtitle="Six digits"
+              verify={async (code) => ((await verifyPasscode(code)) ? "Choose a different passcode" : null)}
+              onSuccess={(code) => setPasscodeFlow({ step: "confirm", next: code })}
+              onCancel={() => setPasscodeFlow(null)}
+            />
+          )}
+          {passcodeFlow.step === "confirm" && (
+            <PasscodeEntry
+              key="confirm"
+              title="Enter it again"
+              subtitle="Confirm the new passcode"
+              verify={async (code) => {
+                if (code !== passcodeFlow.next) return "Passcodes do not match";
+                try {
+                  await setPasscode(code);
+                  return null;
+                } catch {
+                  return "Could not save on this device";
+                }
+              }}
+              onSuccess={() => {
+                setPasscodeFlow(null);
+                setNotice("passcode changed");
+                sound.tap();
+              }}
+              onCancel={() => setPasscodeFlow(null)}
+            />
+          )}
+        </div>
+      )}
 
       <p className="px-5 pb-4 font-vt text-[13px] leading-snug text-[#A992D2]/80">
         These switches only change this little world. Device brightness and system sounds are not changed here.
