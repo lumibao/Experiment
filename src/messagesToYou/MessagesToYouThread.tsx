@@ -56,6 +56,27 @@ export function MessagesToYouThread({ state, onBack, onReply, onOpenSecret, onRe
       );
     }
     const mine = d.from === "her";
+    if (d.kind === "link" && !d.text) {
+      // The link card stands on its own; the script gives no words before it.
+      rows.push(
+        <li key={d.id} className="msg-in flex flex-col items-start gap-2">
+          <div className="w-[86%] rounded-[14px] border border-[#E8D8CC]/60 bg-[#FFFCF7] p-3 text-[#3A2A2E]">
+            <div className="flex items-start gap-2.5">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[8px] bg-[#F4D9E1] text-[#A8415F]"><FileText size={17} /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] font-semibold leading-snug">{SECRET_DOCUMENT.title}</span>
+                <span className="block text-[11px] leading-snug text-[#7A6A66]">{SECRET_DOCUMENT.subtitle}</span>
+                <span className="mt-1 block truncate font-pixel text-[7px] text-[#8C64AE]">{SECRET_DOCUMENT.url}</span>
+              </span>
+            </div>
+            <button type="button" onClick={() => { sound.tap(); onOpenSecret(); }} className="mt-2.5 w-full rounded-[8px] bg-[#A8415F] py-2 font-vt text-[17px] text-white transition active:scale-[0.98]">
+              {SECRET_DOCUMENT.linkLabel}
+            </button>
+          </div>
+        </li>
+      );
+      return;
+    }
     if (d.kind === "link") {
       rows.push(
         <li key={d.id} className="msg-in flex flex-col items-start gap-2">

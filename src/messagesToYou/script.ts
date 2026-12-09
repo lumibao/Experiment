@@ -57,7 +57,7 @@ export const SCRIPT: ScriptMessage[] = [
   { id: "f01", conv: 4, kind: "text", text: "I wrote everything somewhere else because some feelings deserve more than a little chat bubble." },
   { id: "f02", conv: 4, kind: "text", text: "I hope you'll read it until the end." },
   { id: "f03", conv: 4, kind: "text", text: "I made it for you, and only you." },
-  { id: "f04", conv: 4, kind: "link", text: "There's something I want you to read. I didn't know how to say all of this through messages, so I put it somewhere else. Open this when you're ready." },
+  { id: "f04", conv: 4, kind: "link", text: "" },
   { id: "f05", conv: 4, kind: "sign", text: "Still you. Always you." },
 ];
 
@@ -68,17 +68,11 @@ export const SUGGESTED_REPLIES: Record<number, string[]> = {
   2: ["You don't have to be perfect.", "I understand you.", "Then tell me everything."],
 };
 
-/** Hatsuki's answer to each suggested reply. These appear right after her reply. */
-export const REPLY_RESPONSES: Record<string, string> = {
-  "Ano na naman 'yan? HAHAHA": "Wala lang. Gusto lang talaga kitang kausapin.",
-  "I'm listening, baby.": "Okay. Thank you for listening to me.",
-  "Tell meee.": "Hehe, wait lang. Gusto ko sanang sabihin lahat nang maayos.",
-  "Awww, bakit naman?": "Kasi ikaw yung laging pumapasok sa isip ko.",
-  "I love you.": "I love you too. Sobra.",
-  "I'm still here.": "I know. And I'm really glad you are.",
-  "You don't have to be perfect.": "Thank you. I needed to hear that today.",
-  "I understand you.": "That means a lot. Minsan hindi ko rin alam kung paano ko ipapaliwanag.",
-  "Then tell me everything.": "Okay. Konting hintay pa, may ipapakita ako sa'yo.",
-};
+/**
+ * Hatsuki's answer to each suggested reply. Empty until the owner supplies her lines, so nothing
+ * is invented here. An empty answer means the sequence simply moves on.
+ */
+export const REPLY_RESPONSES: Record<string, string> = {};
 
-export const FREE_REPLY_RESPONSE = "Hmm. I'm glad you told me that.";
+/** Answer to a free-typed reply. Empty until supplied. */
+export const FREE_REPLY_RESPONSE = "";

@@ -161,12 +161,14 @@ export function reply(state: MtuState, text: string, now: number, conv: number |
   if (!clean) return state;
   const held = conv !== null && state.holdConv === conv;
   const mine: Delivered = { id: `r-${now.toString(36)}`, from: "her", text: clean, at: now, conv: conv ?? 0, kind: "reply" };
-  const answer = suggested ? REPLY_RESPONSES[clean] ?? FREE_REPLY_RESPONSE : FREE_REPLY_RESPONSE;
-  const response: Delivered = { id: `a-${now.toString(36)}`, from: "hatsuki", text: answer, at: now + 1, conv: conv ?? 0, kind: "response" };
+  const answer = suggested ? REPLY_RESPONSES[clean] ?? "" : FREE_REPLY_RESPONSE;
+  const response: Delivered | null = answer
+    ? { id: `a-${now.toString(36)}`, from: "hatsuki", text: answer, at: now + 1, conv: conv ?? 0, kind: "response" }
+    : null;
   const next: MtuState = {
     ...state,
     answered: conv !== null && !state.answered.includes(conv) ? [...state.answered, conv] : state.answered,
-    delivered: [...state.delivered, mine, response],
+    delivered: [...state.delivered, mine, ...(response ? [response] : [])],
   };
   if (held) {
     next.holdConv = null;
