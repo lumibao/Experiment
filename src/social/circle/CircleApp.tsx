@@ -39,7 +39,7 @@ function Avatar({ author, size = 36 }: { author: CircleAuthor; size?: number }) 
   return (
     <span
       aria-hidden="true"
-      className="grid shrink-0 place-items-center rounded-full font-pixel text-white"
+      className="grid shrink-0 place-items-center font-pixel text-white"
       style={{ width: size, height: size, background: author.color, fontSize: Math.round(size * 0.36) }}
     >
       {author.name.charAt(0).toUpperCase()}
@@ -128,9 +128,9 @@ export function CircleApp({ onBack }: CircleAppProps) {
   const renderPost = (post: FeedPost, expanded = false) => {
     const showComments = expanded || !!openComments[post.id];
     return (
-      <article className="rounded-[20px] border border-[#E8D8CC] bg-[#FFFCF7] p-3 shadow-[0_2px_12px_rgba(120,70,60,0.06)]">
+      <article className="border-[3px] border-[#5A3A4A] bg-[#FFFBF2] p-3 shadow-[4px_4px_0_#5A3A4A]">
         <header className="flex items-center gap-2.5">
-          <button type="button" onClick={() => openProfile(post.author.id)} aria-label={`Open ${post.author.name}'s profile`} className="rounded-full transition active:scale-95">
+          <button type="button" onClick={() => openProfile(post.author.id)} aria-label={`Open ${post.author.name}'s profile`} className="transition active:scale-95">
             <Avatar author={post.author} />
           </button>
           <div className="min-w-0 flex-1">
@@ -144,7 +144,7 @@ export function CircleApp({ onBack }: CircleAppProps) {
             src={photoUrl(post.photo)}
             alt=""
             loading="lazy"
-            className="mt-2.5 max-h-[320px] w-full rounded-[14px] object-cover [image-rendering:pixelated]"
+            className="mt-2.5 max-h-[320px] w-full border-2 border-[#5A3A4A] object-cover [image-rendering:pixelated]"
           />
         )}
         <div className="mt-2.5 flex items-center gap-1">
@@ -229,8 +229,8 @@ export function CircleApp({ onBack }: CircleAppProps) {
       <button type="button" onClick={goBackInApp} aria-label={composing ? "Close new post" : detailId || onOtherProfile ? "Back" : "Back to Home Screen"} className="flex items-center gap-1 rounded-full px-2 py-1 font-vt text-[17px] text-[#7A4A5E] transition active:scale-95">
         {composing ? <X size={17} /> : <ArrowLeft size={17} />} {composing ? "Close" : detailId || onOtherProfile ? "Back" : "Home"}
       </button>
-      <h1 className="font-vt text-[22px] text-[#7A4A5E]">Our Circle</h1>
-      <button type="button" onClick={() => setComposing(true)} aria-label="New post" className="grid h-9 w-9 place-items-center rounded-full bg-[#A8415F] text-white transition active:scale-90">
+      <h1 className="font-pixel text-[13px] text-[#7A4A5E]">OUR CIRCLE</h1>
+      <button type="button" onClick={() => setComposing(true)} aria-label="New post" className="grid h-9 w-9 place-items-center border-2 border-[#5A3A4A] bg-[#A8415F] text-white shadow-[2px_2px_0_#5A3A4A] transition active:scale-90">
         <Plus size={18} />
       </button>
     </header>
