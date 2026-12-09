@@ -33,8 +33,8 @@ export function LockScreen({ greeting, onUpdateGreeting, onUnlock, nowPlaying }:
   const clock = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: true });
   const date = now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
 
+  // Swiping or tapping only asks for the passcode. The phone unlocks after the code is accepted.
   const unlock = () => {
-    sound.unlock();
     onUnlock();
   };
 

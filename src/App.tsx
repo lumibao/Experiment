@@ -29,6 +29,8 @@ import { DeviceGate } from "./components/DeviceGate";
 import { Wallpaper } from "./components/Wallpaper";
 import { StatusBar } from "./components/StatusBar";
 import { LockScreen } from "./components/LockScreen";
+import { PasscodeEntry } from "./components/PasscodeEntry";
+import { verifyPasscode } from "./security/passcode";
 import { HomeScreen } from "./components/HomeScreen";
 import { PixelStar, PixelTulip } from "./components/PixelArt";
 import { MemoriesApp } from "./apps/MemoriesApp";
@@ -57,6 +59,8 @@ export default function App() {
 
 function PhoneApp() {
   const [locked, setLocked] = useState(true);
+  // After a swipe on the lock screen, the passcode pad is shown until the right code is entered.
+  const [passcodeOpen, setPasscodeOpen] = useState(false);
   // Every screen change goes through the launch controller, so apps open and close with animation.
   const {
     activeApp,
@@ -169,14 +173,31 @@ function PhoneApp() {
     { label: "Reading your letters", run: async () => loadLettersState() },
   ];
 
+  // Every way of waking the phone goes through the passcode first.
+  const requestUnlock = () => {
+    if (!locked) return;
+    sound.tap();
+    setPasscodeOpen(true);
+  };
+
+  const completeUnlock = () => {
+    sound.unlock();
+    setPasscodeOpen(false);
+    setLocked(false);
+  };
+
+  // Locking again always starts from the lock screen, never from the passcode pad.
+  useEffect(() => {
+    if (locked) setPasscodeOpen(false);
+  }, [locked]);
+
   const handlePowerButton = () => {
     if (power === "off") {
       startBoot();
       return;
     }
     if (locked) {
-      sound.unlock();
-      setLocked(false);
+      requestUnlock();
     } else {
       sound.lock();
       setLocked(true);
@@ -186,8 +207,7 @@ function PhoneApp() {
   const handleHomeBar = () => {
     if (power !== "on") return;
     if (locked) {
-      sound.unlock();
-      setLocked(false);
+      requestUnlock();
       return;
     }
     if (activeApp !== "home") {
@@ -472,11 +492,19 @@ function PhoneApp() {
               inert={power === "booting"}
               className={`app-screen relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden ${locked ? "app-open-lock" : "app-open-home"}`}
             >
-              {locked ? (
+              {locked && passcodeOpen ? (
+                <PasscodeEntry
+                  title="Enter passcode"
+                  subtitle="Unlock this phone"
+                  verify={async (code) => ((await verifyPasscode(code)) ? null : "Incorrect passcode")}
+                  onSuccess={completeUnlock}
+                  onCancel={() => setPasscodeOpen(false)}
+                />
+              ) : locked ? (
                 <LockScreen
                   greeting={settings.lockGreeting}
                   onUpdateGreeting={(lockGreeting) => updateSettings({ lockGreeting })}
-                  onUnlock={() => setLocked(false)}
+                  onUnlock={requestUnlock}
                   nowPlaying={nowPlayingSummary}
                 />
               ) : (
