@@ -23,8 +23,11 @@ import { MessagesApp } from "./messages/MessagesApp";
 import { SettingsApp } from "./settings/SettingsApp";
 import { CalculatorApp } from "./calculator/CalculatorApp";
 import { ClockApp } from "./clock/ClockApp";
-import { NotesApp } from "./notes/NotesApp";
 import { CircleApp } from "./social/circle/CircleApp";
+import { useMessagesToYou } from "./messagesToYou/useMessagesToYou";
+import { IncomingBanner } from "./messagesToYou/IncomingBanner";
+import { SECRET_DOCUMENT } from "./messagesToYou/script";
+import { unlockSecretDocument } from "./documents/documents";
 import { useMusicPlayer } from "./hooks/useMusicPlayer";
 import { detectPlatform, type Platform } from "./platform";
 import { DeviceGate } from "./components/DeviceGate";
@@ -61,6 +64,19 @@ export default function App() {
 
 function PhoneApp() {
   const [locked, setLocked] = useState(true);
+  // "The messages that lead to you": runs while the phone is unlocked. Progress is saved.
+  const mtu = useMessagesToYou(!locked);
+  const [messageComposing, setMessageComposing] = useState(false);
+  const [messageThreadOpen, setMessageThreadOpen] = useState(false);
+  // Set only by the secret link, so Documents opens that letter straight away.
+  const [documentsOpenId, setDocumentsOpenId] = useState<string | null>(null);
+
+  // The link unlocks the letter (saved), then moves to Documents with a crossfade.
+  const openSecretLetter = () => {
+    unlockSecretDocument(SECRET_DOCUMENT.id);
+    setDocumentsOpenId(SECRET_DOCUMENT.id);
+    navigate("documents");
+  };
   // After a swipe on the lock screen, the passcode pad is shown until the right code is entered.
   const [passcodeOpen, setPasscodeOpen] = useState(false);
   // Every screen change goes through the launch controller, so apps open and close with animation.
@@ -275,15 +291,27 @@ function PhoneApp() {
   };
 
   // Android back and the browser back button close an open app instead of leaving the site.
+  // The app's own history.back() (closing an app) also fires popstate later. That echo must not
+  // close whatever app is open by then, so it is ignored once.
+  const ignoreNextPop = useRef(false);
   useEffect(() => {
-    const onPop = () => closeApp();
+    const onPop = () => {
+      if (ignoreNextPop.current) {
+        ignoreNextPop.current = false;
+        return;
+      }
+      closeApp();
+    };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
   useEffect(() => {
     const h = window.history;
     if (activeApp === "home") {
-      if (h.state?.pgApp) h.back();
+      if (h.state?.pgApp) {
+        ignoreNextPop.current = true;
+        h.back();
+      }
       return;
     }
     if (h.state?.pgApp) h.replaceState({ pgApp: activeApp }, "");
@@ -335,13 +363,19 @@ function PhoneApp() {
       );
     }
     if (app === "documents") {
-      return <DocumentsApp onBack={() => navigate("home")} letter={lettersState.main} />;
+      return <DocumentsApp onBack={() => navigate("home")} letter={lettersState.main} openDocId={documentsOpenId} />;
     }
     if (app === "messages") {
       return (
         <MessagesApp
           onBack={() => navigate("home")}
           onOpenLetters={() => navigate("letters")}
+          mtu={mtu.state}
+          onReply={mtu.sendReply}
+          onReplay={mtu.replay}
+          onOpenSecret={openSecretLetter}
+          onComposing={setMessageComposing}
+          onThreadOpen={setMessageThreadOpen}
           lockGreeting={settings.lockGreeting}
           letterNoticeCleared={settings.letterNoticeCleared}
         />
@@ -359,7 +393,6 @@ function PhoneApp() {
     }
     if (app === "calculator") return <CalculatorApp onBack={() => navigate("home")} />;
     if (app === "clock") return <ClockApp onBack={() => navigate("home")} />;
-    if (app === "notes") return <NotesApp onBack={() => navigate("home")} />;
     if (app === "circle") return <CircleApp onBack={() => navigate("home")} />;
     if (app === "calendar") return <CalendarApp onBack={() => navigate("home")} />;
     if (app === "youtube") return <YouTubeApp onBack={() => navigate("home")} />;
@@ -561,6 +594,19 @@ function PhoneApp() {
                 </div>
               )}
             </div>
+            )}
+
+            {/* Incoming message banner: quiet, and held back while she is typing a reply */}
+            {power === "on" && !locked && mtu.arrival && !(activeApp === "messages" && (messageComposing || messageThreadOpen)) && (
+              <IncomingBanner
+                key={mtu.arrival.key}
+                message={{ key: mtu.arrival.key, text: mtu.arrival.message.text }}
+                onOpen={() => {
+                  mtu.dismissArrival();
+                  navigate("messages");
+                }}
+                onDismiss={mtu.dismissArrival}
+              />
             )}
 
             {/* Quick Settings: pull down from the top edge when unlocked */}

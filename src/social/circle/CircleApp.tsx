@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft, Bell, Bookmark, Heart, Home, MessageCircle, Moon, Plus, Send, Smile, User, X } from "lucide-react";
 import { sound } from "../../sound";
-import { BUNDLED_PHOTOS } from "../../gallerySeed";
 import { CIRCLE_AUTHORS, type CircleAuthor, type ReactionKind } from "./circleData";
 import {
   CURRENT_USER,
@@ -28,7 +27,7 @@ interface CircleAppProps {
 
 type Tab = "feed" | "alerts" | "saved" | "profile";
 
-const photoUrl = (file: string) => `${import.meta.env.BASE_URL}assets/images/${file}`;
+const photoUrl = (file: string) => `${import.meta.env.BASE_URL}assets/pixel/${file}`;
 
 const REACTIONS: Array<{ kind: ReactionKind; label: string; icon: typeof Heart }> = [
   { kind: "heart", label: "Love", icon: Heart },
@@ -61,7 +60,6 @@ export function CircleApp({ onBack }: CircleAppProps) {
   const [openComments, setOpenComments] = useState<Record<string, boolean>>({});
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [composeText, setComposeText] = useState("");
-  const [composePhoto, setComposePhoto] = useState<string | undefined>(undefined);
   const now = Date.now();
 
   const update = (next: CircleState) => {
@@ -92,11 +90,10 @@ export function CircleApp({ onBack }: CircleAppProps) {
   };
 
   const publish = () => {
-    if (!composeText.trim() && !composePhoto) return;
+    if (!composeText.trim()) return;
     sound.tap();
-    update(addPost(state, composeText, composePhoto, Date.now()));
+    update(addPost(state, composeText, undefined, Date.now()));
     setComposeText("");
-    setComposePhoto(undefined);
     setComposing(false);
     setTab("feed");
     setDetailId(null);
@@ -147,7 +144,7 @@ export function CircleApp({ onBack }: CircleAppProps) {
             src={photoUrl(post.photo)}
             alt=""
             loading="lazy"
-            className="mt-2.5 max-h-[320px] w-full rounded-[14px] object-cover"
+            className="mt-2.5 max-h-[320px] w-full rounded-[14px] object-cover [image-rendering:pixelated]"
           />
         )}
         <div className="mt-2.5 flex items-center gap-1">
@@ -253,28 +250,11 @@ export function CircleApp({ onBack }: CircleAppProps) {
           className="resize-none rounded-[18px] border border-[#E8D8CC] bg-white p-3 text-[16px] leading-snug text-[#3A2A2E] outline-none focus:border-[#C98AA6]"
         />
         <p className="text-right text-[12px] text-[#9A8178]">{remaining} left</p>
-        <p className="text-[12px] text-[#7A6A66]">Add a photo (optional)</p>
-        <div className="grid grid-cols-4 gap-2" role="group" aria-label="Choose a photo">
-          {BUNDLED_PHOTOS.map((p) => {
-            const selected = composePhoto === p.file;
-            return (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => setComposePhoto(selected ? undefined : p.file)}
-                aria-pressed={selected}
-                aria-label={`Photo ${p.id}`}
-                className={`aspect-square overflow-hidden rounded-[10px] border-2 transition active:scale-95 ${selected ? "border-[#A8415F]" : "border-transparent"}`}
-              >
-                <img src={photoUrl(p.file)} alt="" loading="lazy" className="h-full w-full object-cover" />
-              </button>
-            );
-          })}
-        </div>
+        <p className="text-[12px] text-[#7A6A66]">Pictures of us are shared by Hatsuki.</p>
         <button
           type="button"
           onClick={publish}
-          disabled={!composeText.trim() && !composePhoto}
+          disabled={!composeText.trim()}
           className="mt-auto rounded-full bg-[#A8415F] py-2.5 font-vt text-[18px] text-white transition active:scale-[0.98] disabled:opacity-40"
         >
           Share

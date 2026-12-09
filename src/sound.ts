@@ -136,6 +136,12 @@ class SoundEngine {
     this.tone(540, 0, 0.06, "sine", 0.045);
   }
 
+  /** Soft two-note chime for a new message. */
+  public notify() {
+    this.tone(880, 0, 0.12, "sine", 0.035);
+    this.tone(1174.66, 0.1, 0.18, "sine", 0.03);
+  }
+
   public unlock() {
     this.tone(523.25, 0, 0.14, "triangle", 0.06);
     this.tone(659.25, 0.07, 0.16, "triangle", 0.065);

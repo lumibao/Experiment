@@ -124,7 +124,8 @@ export function buildLongLetter(): PocketDocument {
     return { kind: "body", text };
   });
   return {
-    id: "long-anniversary-letter",
+    id: "secret-anniversary-letter",
+    secret: true,
     name: "To The Person I Keep Choosing",
     typeLabel: "Anniversary letter",
     letterTitle: LONG_LETTER_TITLE,
