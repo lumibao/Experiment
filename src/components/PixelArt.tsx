@@ -553,3 +553,33 @@ export function PixelClockIcon({ size = 42 }: { size?: number }) {
     />
   );
 }
+
+const NOTES_ROWS = [
+  "................",
+  "...kkkkkkkkkk...",
+  "...kWWWWWWWWk...",
+  "...kWBBBBBBWk...",
+  "...kWWWWWWWWk...",
+  "...kWBBBBBBWk...",
+  "...kWWWWWWWWk...",
+  "...kWBBBBYYWk...",
+  "...kWWWWWWWWk...",
+  "...kWBBBBBBWk...",
+  "...kWWWWWWWWk...",
+  "...kWBBBYYYWk...",
+  "...kWWWWWWWWk...",
+  "...kWBBBBBBWk...",
+  "...kkkkkkkkkk...",
+  "................",
+];
+
+export function PixelNotesIcon({ size = 42 }: { size?: number }) {
+  return (
+    <PixelSprite
+      rows={NOTES_ROWS}
+      palette={{ k: K, W: "#FFFDF4", B: "#B9A4D8", Y: "#E8B4CB" }}
+      size={size}
+      label="Notes"
+    />
+  );
+}

@@ -40,6 +40,7 @@ export const LAUNCH_SPECS: Record<OpenableApp, LaunchSpec> = {
   settings: { duration: 300, veil: "sheet", accent: "#D3C2EE", label: "Settings" },
   calculator: { duration: 480, veil: "grid", accent: "#C6A6F2", label: "Calculator" },
   clock: { duration: 520, veil: "iris", accent: "#F3E6C8", label: "Clock" },
+  notes: { duration: 460, veil: "sheet", accent: "#F7F1E4", label: "Notes" },
 };
 
 export const EASE_OUT = "cubic-bezier(.2,.8,.2,1)";

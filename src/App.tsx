@@ -23,6 +23,7 @@ import { MessagesApp } from "./messages/MessagesApp";
 import { SettingsApp } from "./settings/SettingsApp";
 import { CalculatorApp } from "./calculator/CalculatorApp";
 import { ClockApp } from "./clock/ClockApp";
+import { NotesApp } from "./notes/NotesApp";
 import { useMusicPlayer } from "./hooks/useMusicPlayer";
 import { detectPlatform, type Platform } from "./platform";
 import { DeviceGate } from "./components/DeviceGate";
@@ -357,6 +358,7 @@ function PhoneApp() {
     }
     if (app === "calculator") return <CalculatorApp onBack={() => navigate("home")} />;
     if (app === "clock") return <ClockApp onBack={() => navigate("home")} />;
+    if (app === "notes") return <NotesApp onBack={() => navigate("home")} />;
     if (app === "calendar") return <CalendarApp onBack={() => navigate("home")} />;
     if (app === "youtube") return <YouTubeApp onBack={() => navigate("home")} />;
     if (app === "arcade") return <PixelArcadeApp onBack={() => navigate("home")} />;
