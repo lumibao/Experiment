@@ -14,7 +14,6 @@ export type AppId =
   | "settings"
   | "calculator"
   | "clock"
-  | "notes"
   | "circle";
 
 /** An imported photo or video in the Gallery (stored in IndexedDB). */

@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft, Bell, Bookmark, Heart, Home, MessageCircle, Moon, Plus, Send, Smile, User, X } from "lucide-react";
 import { sound } from "../../sound";
-import { BUNDLED_PHOTOS } from "../../gallerySeed";
 import { CIRCLE_AUTHORS, type CircleAuthor, type ReactionKind } from "./circleData";
 import {
   CURRENT_USER,
@@ -28,7 +27,7 @@ interface CircleAppProps {
 
 type Tab = "feed" | "alerts" | "saved" | "profile";
 
-const photoUrl = (file: string) => `${import.meta.env.BASE_URL}assets/images/${file}`;
+const photoUrl = (file: string) => `${import.meta.env.BASE_URL}assets/pixel/${file}`;
 
 const REACTIONS: Array<{ kind: ReactionKind; label: string; icon: typeof Heart }> = [
   { kind: "heart", label: "Love", icon: Heart },
@@ -40,7 +39,7 @@ function Avatar({ author, size = 36 }: { author: CircleAuthor; size?: number }) 
   return (
     <span
       aria-hidden="true"
-      className="grid shrink-0 place-items-center rounded-full font-pixel text-white"
+      className="grid shrink-0 place-items-center font-pixel text-white"
       style={{ width: size, height: size, background: author.color, fontSize: Math.round(size * 0.36) }}
     >
       {author.name.charAt(0).toUpperCase()}
@@ -61,7 +60,6 @@ export function CircleApp({ onBack }: CircleAppProps) {
   const [openComments, setOpenComments] = useState<Record<string, boolean>>({});
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [composeText, setComposeText] = useState("");
-  const [composePhoto, setComposePhoto] = useState<string | undefined>(undefined);
   const now = Date.now();
 
   const update = (next: CircleState) => {
@@ -92,11 +90,10 @@ export function CircleApp({ onBack }: CircleAppProps) {
   };
 
   const publish = () => {
-    if (!composeText.trim() && !composePhoto) return;
+    if (!composeText.trim()) return;
     sound.tap();
-    update(addPost(state, composeText, composePhoto, Date.now()));
+    update(addPost(state, composeText, undefined, Date.now()));
     setComposeText("");
-    setComposePhoto(undefined);
     setComposing(false);
     setTab("feed");
     setDetailId(null);
@@ -131,9 +128,9 @@ export function CircleApp({ onBack }: CircleAppProps) {
   const renderPost = (post: FeedPost, expanded = false) => {
     const showComments = expanded || !!openComments[post.id];
     return (
-      <article className="rounded-[20px] border border-[#E8D8CC] bg-[#FFFCF7] p-3 shadow-[0_2px_12px_rgba(120,70,60,0.06)]">
+      <article className="border-[3px] border-[#5A3A4A] bg-[#FFFBF2] p-3 shadow-[4px_4px_0_#5A3A4A]">
         <header className="flex items-center gap-2.5">
-          <button type="button" onClick={() => openProfile(post.author.id)} aria-label={`Open ${post.author.name}'s profile`} className="rounded-full transition active:scale-95">
+          <button type="button" onClick={() => openProfile(post.author.id)} aria-label={`Open ${post.author.name}'s profile`} className="transition active:scale-95">
             <Avatar author={post.author} />
           </button>
           <div className="min-w-0 flex-1">
@@ -147,7 +144,7 @@ export function CircleApp({ onBack }: CircleAppProps) {
             src={photoUrl(post.photo)}
             alt=""
             loading="lazy"
-            className="mt-2.5 max-h-[320px] w-full rounded-[14px] object-cover"
+            className="mt-2.5 max-h-[320px] w-full border-2 border-[#5A3A4A] object-cover [image-rendering:pixelated]"
           />
         )}
         <div className="mt-2.5 flex items-center gap-1">
@@ -232,8 +229,8 @@ export function CircleApp({ onBack }: CircleAppProps) {
       <button type="button" onClick={goBackInApp} aria-label={composing ? "Close new post" : detailId || onOtherProfile ? "Back" : "Back to Home Screen"} className="flex items-center gap-1 rounded-full px-2 py-1 font-vt text-[17px] text-[#7A4A5E] transition active:scale-95">
         {composing ? <X size={17} /> : <ArrowLeft size={17} />} {composing ? "Close" : detailId || onOtherProfile ? "Back" : "Home"}
       </button>
-      <h1 className="font-vt text-[22px] text-[#7A4A5E]">Our Circle</h1>
-      <button type="button" onClick={() => setComposing(true)} aria-label="New post" className="grid h-9 w-9 place-items-center rounded-full bg-[#A8415F] text-white transition active:scale-90">
+      <h1 className="font-pixel text-[13px] text-[#7A4A5E]">OUR CIRCLE</h1>
+      <button type="button" onClick={() => setComposing(true)} aria-label="New post" className="grid h-9 w-9 place-items-center border-2 border-[#5A3A4A] bg-[#A8415F] text-white shadow-[2px_2px_0_#5A3A4A] transition active:scale-90">
         <Plus size={18} />
       </button>
     </header>
@@ -253,28 +250,11 @@ export function CircleApp({ onBack }: CircleAppProps) {
           className="resize-none rounded-[18px] border border-[#E8D8CC] bg-white p-3 text-[16px] leading-snug text-[#3A2A2E] outline-none focus:border-[#C98AA6]"
         />
         <p className="text-right text-[12px] text-[#9A8178]">{remaining} left</p>
-        <p className="text-[12px] text-[#7A6A66]">Add a photo (optional)</p>
-        <div className="grid grid-cols-4 gap-2" role="group" aria-label="Choose a photo">
-          {BUNDLED_PHOTOS.map((p) => {
-            const selected = composePhoto === p.file;
-            return (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => setComposePhoto(selected ? undefined : p.file)}
-                aria-pressed={selected}
-                aria-label={`Photo ${p.id}`}
-                className={`aspect-square overflow-hidden rounded-[10px] border-2 transition active:scale-95 ${selected ? "border-[#A8415F]" : "border-transparent"}`}
-              >
-                <img src={photoUrl(p.file)} alt="" loading="lazy" className="h-full w-full object-cover" />
-              </button>
-            );
-          })}
-        </div>
+        <p className="text-[12px] text-[#7A6A66]">Pictures of us are shared by Hatsuki.</p>
         <button
           type="button"
           onClick={publish}
-          disabled={!composeText.trim() && !composePhoto}
+          disabled={!composeText.trim()}
           className="mt-auto rounded-full bg-[#A8415F] py-2.5 font-vt text-[18px] text-white transition active:scale-[0.98] disabled:opacity-40"
         >
           Share

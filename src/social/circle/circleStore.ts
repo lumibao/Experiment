@@ -3,7 +3,8 @@ import { CIRCLE_AUTHORS, CIRCLE_NOTIFICATIONS, CIRCLE_POSTS, type CircleAuthor, 
 /** Everything the user does in Our Circle. Seed posts stay in circleData; only changes are saved. */
 
 export const CIRCLE_KEY = "pg:circle:v1";
-export const CURRENT_USER = "owner";
+// The phone belongs to her. Hatsuki is the other account, and only Hatsuki posts pictures of us.
+export const CURRENT_USER = "partner";
 export const MAX_POST = 280;
 export const MAX_COMMENT = 200;
 

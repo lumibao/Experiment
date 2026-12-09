@@ -9,25 +9,36 @@ import { buildLongLetter } from "./longLetter";
 import {
   buildAnniversaryLetter,
   loadDocumentsState,
+  visibleDocuments,
   saveDocumentsState,
   type DocumentsState,
   type PocketDocument,
 } from "./documents";
 
 interface DocumentsAppProps {
+  /** Opens this document straight away, used by the secret link. */
+  openDocId?: string | null;
   onBack: () => void;
   letter: LetterEntry;
 }
 
 /** Documents: an archive of in-app documents. The list shows files; the reader shows pages. */
-export function DocumentsApp({ onBack, letter }: DocumentsAppProps) {
+export function DocumentsApp({ onBack, letter, openDocId = null }: DocumentsAppProps) {
   const [state, setState] = useState<DocumentsState>(() => loadDocumentsState());
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(openDocId);
+  // A link from Messages can ask for one specific document to open right away.
+  useEffect(() => {
+    if (openDocId) setOpenId(openDocId);
+  }, [openDocId]);
   const [picking, setPicking] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
   const timerRef = useRef<number | null>(null);
 
-  const documents = useMemo<PocketDocument[]>(() => [buildLongLetter(), buildAnniversaryLetter(letter)], [letter]);
+  // Secret documents are only in the list after their link has been opened.
+  const documents = useMemo<PocketDocument[]>(
+    () => visibleDocuments([buildAnniversaryLetter(letter), buildLongLetter()], state),
+    [letter, state]
+  );
   const openDoc = documents.find((d) => d.id === openId) ?? null;
 
   const persist = (patch: Partial<DocumentsState>) => {

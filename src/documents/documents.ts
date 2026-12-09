@@ -17,6 +17,8 @@ export interface DocPage {
 
 export interface PocketDocument {
   id: string;
+  /** Hidden until unlocked through its link. Hidden documents never appear in the list. */
+  secret?: boolean;
   name: string;
   typeLabel: string;
   letterTitle: string;
@@ -100,10 +102,12 @@ export interface DocumentsState {
   /** When each document was first added to the archive (ms). */
   addedAt: Record<string, number>;
   theme: "paper" | "night";
+  /** Secret documents that a link has unlocked. Only these ever appear in the list. */
+  secretUnlocked: string[];
 }
 
 export function defaultDocumentsState(): DocumentsState {
-  return { version: DOCUMENTS_VERSION, favorites: [], bookmarks: {}, lastPage: {}, addedAt: {}, theme: "paper" };
+  return { version: DOCUMENTS_VERSION, favorites: [], bookmarks: {}, lastPage: {}, addedAt: {}, theme: "paper", secretUnlocked: [] };
 }
 
 const isNumberRecord = (v: unknown): v is Record<string, number> =>
@@ -128,6 +132,9 @@ export function loadDocumentsState(): DocumentsState {
       lastPage: isNumberRecord(parsed.lastPage) ? parsed.lastPage : {},
       addedAt: isNumberRecord(parsed.addedAt) ? parsed.addedAt : {},
       theme: parsed.theme === "night" ? "night" : "paper",
+      secretUnlocked: Array.isArray(parsed.secretUnlocked)
+        ? parsed.secretUnlocked.filter((x): x is string => typeof x === "string")
+        : [],
     };
   } catch {
     if (raw) {
@@ -147,4 +154,21 @@ export function saveDocumentsState(state: DocumentsState): void {
   } catch {
     // Storage full or blocked: reading still works for this visit.
   }
+}
+
+/**
+ * Unlocks a secret document. Only the link in the Messages thread calls this. The unlock is saved
+ * and is idempotent, so replaying the messages never adds a second copy.
+ */
+export function unlockSecretDocument(id: string): DocumentsState {
+  const state = loadDocumentsState();
+  if (state.secretUnlocked.includes(id)) return state;
+  const next = { ...state, secretUnlocked: [...state.secretUnlocked, id] };
+  saveDocumentsState(next);
+  return next;
+}
+
+/** What the Documents list may show: every normal document, plus secret ones that were unlocked. */
+export function visibleDocuments(all: PocketDocument[], state: DocumentsState): PocketDocument[] {
+  return all.filter((d) => !d.secret || state.secretUnlocked.includes(d.id));
 }

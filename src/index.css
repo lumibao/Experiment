@@ -907,3 +907,27 @@ input[type="range"].pg-slider::-moz-range-thumb {
 @media (prefers-reduced-motion: reduce) {
   .anim-pass-shake, .anim-pass-in { animation-duration: 0.01ms !important; }
 }
+
+/* Incoming-message banner: slides down from the top, gently. */
+@keyframes bannerIn {
+  from { opacity: 0; transform: translateY(-14px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.incoming-banner { animation: bannerIn 360ms cubic-bezier(.2,.8,.2,1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .incoming-banner { animation-duration: 0.01ms !important; }
+}
+
+/* Messages That Lead to You: bubbles rise in, typing dots bounce. */
+@keyframes msgIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+.msg-in { animation: msgIn 420ms cubic-bezier(.2,.8,.2,1) both; }
+@keyframes typingDot {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .msg-in { animation-duration: 0.01ms !important; }
+}
