@@ -583,3 +583,33 @@ export function PixelNotesIcon({ size = 42 }: { size?: number }) {
     />
   );
 }
+
+const CIRCLE_ROWS = [
+  "................",
+  "....kkkkkkkk....",
+  "...kRRRRRRRRk...",
+  "..kRWWRRRRRRRk..",
+  "..kRWRRRRRRRRk..",
+  "..kRRRRRRRRRRk..",
+  "..kRRRkkkkRRRk..",
+  "..kRRkWWWWkRRk..",
+  "..kRRkWWWWkRRk..",
+  "..kRRkWWWWkRRk..",
+  "..kRRRkkkkRRRk..",
+  "...kRRRRRRRRk...",
+  "....kkkkkkkk....",
+  "................",
+  "................",
+  "................",
+];
+
+export function PixelCircleIcon({ size = 42 }: { size?: number }) {
+  return (
+    <PixelSprite
+      rows={CIRCLE_ROWS}
+      palette={{ k: K, R: "#D9708F", W: "#FFF3E4" }}
+      size={size}
+      label="Our Circle"
+    />
+  );
+}
