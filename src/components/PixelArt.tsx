@@ -613,3 +613,33 @@ export function PixelCircleIcon({ size = 42 }: { size?: number }) {
     />
   );
 }
+
+const PIXELGRAM_ROWS = [
+  "................",
+  ".KKKKKKKKKKKKKK.",
+  ".KPPPPPWWQQQQQK.",
+  ".KPPPPPWWQQQQQK.",
+  ".KPPPPPWWQQQQQK.",
+  ".KPPPPPWWQQQQQK.",
+  ".KPPPPPWWQQQQQK.",
+  ".KWWWWWWWWWWWWK.",
+  ".KWWWWWWWWWWWWK.",
+  ".KLLLLLWWRRRRRK.",
+  ".KLLLLLWWRRRRRK.",
+  ".KLLLLLWWRRRRRK.",
+  ".KLLLLLWWRRRRRK.",
+  ".KLLLLLWWRRRRRK.",
+  ".KKKKKKKKKKKKKK.",
+  "................",
+];
+
+export function PixelPixelgramIcon({ size = 42 }: { size?: number }) {
+  return (
+    <PixelSprite
+      rows={PIXELGRAM_ROWS}
+      palette={{ K: "#2B2236", P: "#6B4E9E", Q: "#D9708F", L: "#A99AD0", R: "#9FD3C7", W: "#F3EEF8" }}
+      size={size}
+      label="Pixelgram"
+    />
+  );
+}
