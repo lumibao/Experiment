@@ -24,6 +24,7 @@ import { SettingsApp } from "./settings/SettingsApp";
 import { CalculatorApp } from "./calculator/CalculatorApp";
 import { ClockApp } from "./clock/ClockApp";
 import { CircleApp } from "./social/circle/CircleApp";
+import { PixelgramApp } from "./social/pixelgram/PixelgramApp";
 import { useMessagesToYou } from "./messagesToYou/useMessagesToYou";
 import { IncomingBanner } from "./messagesToYou/IncomingBanner";
 import { SECRET_DOCUMENT } from "./messagesToYou/script";
@@ -394,6 +395,7 @@ function PhoneApp() {
     if (app === "calculator") return <CalculatorApp onBack={() => navigate("home")} />;
     if (app === "clock") return <ClockApp onBack={() => navigate("home")} />;
     if (app === "circle") return <CircleApp onBack={() => navigate("home")} />;
+    if (app === "pixelgram") return <PixelgramApp onBack={() => navigate("home")} />;
     if (app === "calendar") return <CalendarApp onBack={() => navigate("home")} />;
     if (app === "youtube") return <YouTubeApp onBack={() => navigate("home")} />;
     if (app === "arcade") return <PixelArcadeApp onBack={() => navigate("home")} />;

@@ -5,7 +5,7 @@ import { useNow } from "../hooks/useNow";
 import type { AppId, NowPlayingSummary } from "../types";
 import { sound } from "../sound";
 import { HOLD_NOTE, HOME_GREETING, HOME_GREETING_SUB, STAR_NOTE } from "../content";
-import { PixelCalendarIcon, PixelArcadeIcon, PixelCalculatorIcon, PixelClockIcon, PixelCircleIcon, PixelCameraIcon, PixelDocumentsIcon, PixelLettersIcon, PixelMemoriesIcon, PixelMessagesIcon, PixelMusicIcon, PixelSettingsIcon, PixelStar, PixelTulip, PixelYouTubeIcon } from "./PixelArt";
+import { PixelCalendarIcon, PixelArcadeIcon, PixelCalculatorIcon, PixelClockIcon, PixelCircleIcon, PixelPixelgramIcon, PixelCameraIcon, PixelDocumentsIcon, PixelLettersIcon, PixelMemoriesIcon, PixelMessagesIcon, PixelMusicIcon, PixelSettingsIcon, PixelStar, PixelTulip, PixelYouTubeIcon } from "./PixelArt";
 import { DownloadSheet } from "./DownloadSheet";
 import { detectPlatform } from "../platform";
 import { registerTile, rectOf, type Rect } from "../launch/specs";
@@ -36,6 +36,7 @@ const TILES: Array<{ id: OpenableApp; label: string; sub: string; tilt: string; 
   { id: "calculator", label: "Calculator", sub: "for the sums", tilt: "-1.3deg", lift: "2px" },
   { id: "clock", label: "Clock", sub: "tick, tock", tilt: "1.5deg", lift: "-3px" },
   { id: "circle", label: "Our Circle", sub: "our little feed", tilt: "1deg", lift: "-1px" },
+  { id: "pixelgram", label: "Pixelgram", sub: "pixel photos", tilt: "-0.6deg", lift: "1px" },
 ];
 
 /* Where the wandering tulip rests, as % of the little garden strip. */
@@ -160,6 +161,7 @@ export function HomeScreen({ onOpenApp, onLockPhone, memoriesCount, secretLetter
                   {tile.id === "calculator" && <PixelCalculatorIcon size={42} />}
                   {tile.id === "clock" && <PixelClockIcon size={42} />}
                   {tile.id === "circle" && <PixelCircleIcon size={42} />}
+                  {tile.id === "pixelgram" && <PixelPixelgramIcon size={42} />}
                 </span>
                 {tile.id === "memories" && memoriesCount > 0 && (
                   <span className="absolute -right-2 -top-2 grid h-5 min-w-[20px] place-items-center rounded-full bg-[#F3E6C8] px-1 font-vt text-[14px] leading-none text-[#24153B]">
