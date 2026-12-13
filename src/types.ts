@@ -15,7 +15,8 @@ export type AppId =
   | "calculator"
   | "clock"
   | "circle"
-  | "pixelgram";
+  | "pixelgram"
+  | "littlebird";
 
 /** An imported photo or video in the Gallery (stored in IndexedDB). */
 export interface GalleryMediaRecord {

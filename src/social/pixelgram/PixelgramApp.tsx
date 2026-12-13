@@ -87,7 +87,7 @@ export function PixelgramApp({ onBack }: PixelgramAppProps) {
       </header>
 
       {!album && !highlight && (
-        <nav aria-label="Pixelgram sections" className="flex gap-1 overflow-x-auto px-3 pb-2">
+        <nav aria-label="Pixelgram sections" className="flex flex-wrap gap-1 px-3 pb-2">
           {TABS.map((t) => (
             <button
               key={t.id}
@@ -97,7 +97,7 @@ export function PixelgramApp({ onBack }: PixelgramAppProps) {
                 setTab(t.id);
               }}
               aria-pressed={tab === t.id}
-              className={`shrink-0 rounded-full px-3 py-1 font-vt text-[15px] transition active:scale-95 ${tab === t.id ? "bg-[#6B4E9E] text-white" : "bg-white/70 text-[#6B4E9E]"}`}
+              className={`rounded-full px-3 py-1 font-vt text-[15px] transition active:scale-95 ${tab === t.id ? "bg-[#6B4E9E] text-white" : "bg-white/70 text-[#6B4E9E]"}`}
             >
               {t.label}
             </button>
