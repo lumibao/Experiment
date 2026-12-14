@@ -643,3 +643,33 @@ export function PixelPixelgramIcon({ size = 42 }: { size?: number }) {
     />
   );
 }
+
+const BIRD_ROWS = [
+  ".......KK.......",
+  "......KGGK......",
+  "....KKGGGGKK....",
+  "...KGGGGGGGKK...",
+  "..KGGGGGGGGGGK..",
+  "..KGGGGGGGGGGKK.",
+  ".KGGGGGGWGGGGGK.",
+  ".KGGGGGGEGGGGOOK",
+  "..KGGGGGGGGGGOK.",
+  "...KGGGGGGGGK...",
+  "....KGGGGGGK....",
+  ".....KKKKKK.....",
+  "..KK........KK..",
+  "................",
+  "................",
+  "................",
+];
+
+export function PixelBirdIcon({ size = 42 }: { size?: number }) {
+  return (
+    <PixelSprite
+      rows={BIRD_ROWS}
+      palette={{ K: "#2B3A2B", G: "#7FB89A", W: "#FFFFFF", E: "#1F2A1F", O: "#E8B04B" }}
+      size={size}
+      label="Little Bird"
+    />
+  );
+}
