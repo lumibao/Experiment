@@ -43,6 +43,7 @@ export const LAUNCH_SPECS: Record<OpenableApp, LaunchSpec> = {
   circle: { duration: 500, veil: "paper", accent: "#F7EFE6", label: "Our Circle" },
   pixelgram: { duration: 480, veil: "grid", accent: "#D9B8E8", label: "Pixelgram" },
   littlebird: { duration: 460, veil: "paper", accent: "#CFE8D6", label: "Little Bird" },
+  universe: { duration: 560, veil: "iris", accent: "#C9A8F0", label: "Our Little Universe" },
 };
 
 export const EASE_OUT = "cubic-bezier(.2,.8,.2,1)";

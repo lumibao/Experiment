@@ -673,3 +673,33 @@ export function PixelBirdIcon({ size = 42 }: { size?: number }) {
     />
   );
 }
+
+const UNIVERSE_ROWS = [
+  ".............W..",
+  "............WW..",
+  "......KKKK....W.",
+  "....KKKLLKKK....",
+  "...KKLLLLBBKK...",
+  "...KLLLLBBBBK...",
+  "..KKLLLBBBBDKKG.",
+  "..KLLLBBBBDDDK..",
+  "..KLLBBBBDDDDK..",
+  ".GKKBBBBDDDDKKG.",
+  "...KBGGGGGGDK...",
+  "...KKBDDDDDKK...",
+  "....KKKDDKKK....",
+  "......KKKK......",
+  "................",
+  "................",
+];
+
+export function PixelUniverseIcon({ size = 42 }: { size?: number }) {
+  return (
+    <PixelSprite
+      rows={UNIVERSE_ROWS}
+      palette={{ K: "#2B2236", L: "#D9C4F2", B: "#8A64B8", D: "#4B2E7A", G: "#F3E6C8", W: "#FFF8EC" }}
+      size={size}
+      label="Our Little Universe"
+    />
+  );
+}

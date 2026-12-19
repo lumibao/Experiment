@@ -26,6 +26,7 @@ import { ClockApp } from "./clock/ClockApp";
 import { CircleApp } from "./social/circle/CircleApp";
 import { PixelgramApp } from "./social/pixelgram/PixelgramApp";
 import { LittleBirdApp } from "./social/littlebird/LittleBirdApp";
+import { UniverseApp } from "./universe/UniverseApp";
 import { useMessagesToYou } from "./messagesToYou/useMessagesToYou";
 import { IncomingBanner } from "./messagesToYou/IncomingBanner";
 import { SECRET_DOCUMENT } from "./messagesToYou/script";
@@ -398,6 +399,7 @@ function PhoneApp() {
     if (app === "circle") return <CircleApp onBack={() => navigate("home")} />;
     if (app === "pixelgram") return <PixelgramApp onBack={() => navigate("home")} />;
     if (app === "littlebird") return <LittleBirdApp onBack={() => navigate("home")} />;
+    if (app === "universe") return <UniverseApp onBack={() => navigate("home")} onOpenApp={(id) => navigate(id)} />;
     if (app === "calendar") return <CalendarApp onBack={() => navigate("home")} />;
     if (app === "youtube") return <YouTubeApp onBack={() => navigate("home")} />;
     if (app === "arcade") return <PixelArcadeApp onBack={() => navigate("home")} />;
