@@ -12,10 +12,10 @@ const M = await import("./movement.mjs");
 const P = await import("./progress.mjs");
 const D = await import("./data.mjs");
 
-test("content: six worlds, nine items, six achievements", () => {
+test("content: six worlds, nine items, seven achievements", () => {
   assert.equal(D.WORLDS.length, 6);
   assert.equal(D.LIGHTS.length + D.STARS.length, 9);
-  assert.equal(D.ACHIEVEMENT_DEFS.length, 6);
+  assert.equal(D.ACHIEVEMENT_DEFS.length, 7);
 });
 
 test("content: every star line is a real line from the Messages script", () => {
@@ -131,4 +131,42 @@ test("progress: save and load round trip, bad data falls back safely", () => {
   const cleaned = P.loadProgress(JSON.stringify({ visited: ["beginning", "moon", 4], found: ["light-since", "ghost"] }));
   assert.deepEqual(cleaned.visited, ["beginning"]);
   assert.deepEqual(cleaned.found, ["light-since"]);
+});
+
+test("secrets are kept apart from the nine memories", () => {
+  let p = P.emptyProgress();
+  const spot = D.SECRET_SPOTS[0].id;
+  const a = P.markSecret(p, spot);
+  assert.equal(a.isNew, true);
+  p = a.progress;
+  assert.equal(P.markSecret(p, spot).isNew, false, "finding the same glint twice changes nothing");
+  assert.equal(P.markSecret(p, "not-a-spot").isNew, false, "unknown ids are rejected");
+  assert.equal(p.found.length, 0, "the nine memories are unchanged");
+  assert.equal(p.secrets.length, 1);
+});
+
+test("old saves without secrets still load, and bad secret ids are dropped", () => {
+  const old = P.loadProgress(JSON.stringify({ version: 1, visited: ["beginning"], found: ["light-greeting"], moved: true, finalSeen: false }));
+  assert.deepEqual(old.secrets, []);
+  assert.deepEqual(old.visited, ["beginning"]);
+  const bad = P.loadProgress(JSON.stringify({ version: 1, visited: [], found: [], secrets: [D.SECRET_SPOTS[0].id, "made-up"] }));
+  assert.deepEqual(bad.secrets, [D.SECRET_SPOTS[0].id]);
+});
+
+test("the off-the-path achievement is earned by finding the glint", () => {
+  let p = P.emptyProgress();
+  assert.equal(P.achievements(p).find((a) => a.id === "off-the-path").done, false);
+  p = P.markSecret(p, D.SECRET_SPOTS[0].id).progress;
+  assert.equal(P.achievements(p).find((a) => a.id === "off-the-path").done, true);
+});
+
+test("the next objective follows the world order", () => {
+  let p = P.emptyProgress();
+  assert.equal(P.nextObjective(p), "Start in The Beginning.");
+  p = P.markVisited(p, "beginning");
+  assert.equal(P.nextObjective(p), "Next: The Memory Archive.");
+  for (const w of ["archive", "garden", "observatory", "library"]) p = P.markVisited(p, w);
+  assert.equal(P.nextObjective(p), "The last page is open.");
+  p = P.markFinalSeen(p);
+  assert.equal(P.nextObjective(p), "Everything is open. Look around once more.");
 });

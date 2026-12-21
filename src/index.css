@@ -993,3 +993,28 @@ input[type="range"].pg-slider::-moz-range-thumb {
   .uni-reveal { opacity: 1; }
   .uni-veil { animation-duration: 0.01ms; }
 }
+
+/* ===== Our Little Universe: part 2 (book, weather, secrets) ===== */
+/* The book opens from its spine outward, one step at a time. */
+.uni-book { animation: uniBook 1000ms steps(7, end) 120ms both; transform-origin: center; }
+@keyframes uniBook { from { transform: scaleX(0.06); opacity: 0.4; } to { transform: scaleX(1); opacity: 1; } }
+/* Fireflies drift a little and blink in steps. */
+.uni-firefly { border-radius: 0; box-shadow: 0 0 0 1px rgba(243, 230, 200, 0.35); animation: uniFirefly 6s steps(6, end) infinite; }
+@keyframes uniFirefly {
+  0% { transform: translate3d(0, 0, 0); opacity: 0.2; }
+  25% { transform: translate3d(10px, -8px, 0); opacity: 1; }
+  50% { transform: translate3d(-6px, 6px, 0); opacity: 0.3; }
+  75% { transform: translate3d(8px, 10px, 0); opacity: 1; }
+  100% { transform: translate3d(0, 0, 0); opacity: 0.2; }
+}
+/* A meteor crosses the sky every few seconds, then waits. */
+.uni-meteor { animation: uniMeteor 9s steps(10, end) infinite; opacity: 0; }
+@keyframes uniMeteor {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  4% { opacity: 1; }
+  12% { transform: translate3d(-220px, 90px, 0); opacity: 0; }
+  100% { transform: translate3d(-220px, 90px, 0); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .uni-book { animation: none; }
+}

@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { sound } from "../sound";
-import { CONSTELLATION_ORDER, worldById, type SceneDef, type UniverseItem, type WorldId } from "./data";
+import { CONSTELLATION_ORDER, SECRET_SPOTS, worldById, type SceneDef, type UniverseItem, type WorldId } from "./data";
 import { Joystick } from "./Joystick";
 import { nearestWithin, stepPosition, type Box, type Vec } from "./movement";
 import {
   BLOCK_PALETTE,
   CLOUD_PALETTE,
+  discRows,
   CLOUD_ROWS,
   LANTERN_PALETTE_FOUND,
   LANTERN_PALETTE_NEW,
@@ -20,6 +21,7 @@ import {
   blockRows,
 } from "./pixelArt";
 import { SKY_FOR_TONE, SKY_URLS, type SkyName } from "./sky";
+import { Weather, type Weather as WeatherKind } from "./weather";
 
 const KEY_VEC: Record<string, Vec> = {
   ArrowLeft: { x: -1, y: 0 }, a: { x: -1, y: 0 }, A: { x: -1, y: 0 },
@@ -42,6 +44,10 @@ interface WorldSceneProps {
   world: WorldId;
   scene: SceneDef;
   found: string[];
+  /** Hidden spots already found. */
+  secrets: string[];
+  /** Records a hidden spot. Returns true the first time it is found. */
+  onSecret: (id: string) => boolean;
   reduced: boolean;
   /** Records a find. Returns true the first time an item is found. */
   onFind: (item: UniverseItem) => boolean;
@@ -50,7 +56,7 @@ interface WorldSceneProps {
 }
 
 /** One explorable world: a character to move, glowing things to look at, and the words they hold. */
-export function WorldScene({ world, scene, found, reduced, onFind, onMoved, onLeave }: WorldSceneProps) {
+export function WorldScene({ world, scene, found, secrets, onSecret, reduced, onFind, onMoved, onLeave }: WorldSceneProps) {
   const def = worldById(world);
   const posRef = useRef<Vec>(scene.start);
   const playerRef = useRef<HTMLDivElement>(null);
@@ -65,6 +71,10 @@ export function WorldScene({ world, scene, found, reduced, onFind, onMoved, onLe
   const nearIdRef = useRef<string | null>(null);
   const foundRef = useRef(found);
   foundRef.current = found;
+  const secretsRef = useRef(secrets);
+  secretsRef.current = secrets;
+  const onSecretRef = useRef(onSecret);
+  onSecretRef.current = onSecret;
   const onFindRef = useRef(onFind);
   onFindRef.current = onFind;
   const onMovedRef = useRef(onMoved);
@@ -168,6 +178,12 @@ export function WorldScene({ world, scene, found, reduced, onFind, onMoved, onLe
       }
       posRef.current = next;
       placePlayer(next);
+      for (const spot of SECRET_SPOTS) {
+        if (spot.world !== world || secretsRef.current.includes(spot.id)) continue;
+        if (Math.hypot(next.x - spot.x, next.y - spot.y) < spot.radius) {
+          if (onSecretRef.current(spot.id)) flash("Something glints in the grass.");
+        }
+      }
       if (!reduced) {
         if (farRef.current) farRef.current.style.transform = `translate3d(${(50 - next.x) * 0.06}%, 0, 0)`;
         if (nearRef.current) nearRef.current.style.transform = `translate3d(${(50 - next.x) * 0.14}%, 0, 0)`;
@@ -208,6 +224,9 @@ export function WorldScene({ world, scene, found, reduced, onFind, onMoved, onLe
   const skyKey: SkyName = world === "beginning" ? (isNightHour() ? "dusk" : "dawn") : (SKY_FOR_TONE[def.tone] ?? "dawn");
   const sky = { backgroundImage: `url("${SKY_URLS[skyKey]}")` };
   const isObservatory = scene.constellation;
+  const night = isNightHour();
+  const weather: WeatherKind = isObservatory ? "meteors" : night ? "fireflies" : "petals";
+  const sunOrMoon = night ? "moon" : "sun";
 
   return (
     <div className="uni-root uni-sky relative flex min-h-0 flex-1 flex-col overflow-hidden" style={sky}>
@@ -216,16 +235,21 @@ export function WorldScene({ world, scene, found, reduced, onFind, onMoved, onLe
           {STARS.map((s, i) => (
             <span key={i} className={`uni-star absolute bg-[#FFF8EC] ${reduced ? "" : "uni-twinkle"}`} style={{ left: `${s.x}%`, top: `${s.y}%`, width: s.size, height: s.size, animationDelay: `${s.d}s` }} />
           ))}
+          {(world === "beginning" || isObservatory) && (
+            <PixelShape
+              rows={discRows(4)}
+              palette={sunOrMoon === "sun" && !isObservatory ? SUN_PALETTE : MOON_PALETTE}
+              className="absolute"
+              style={{ left: isObservatory ? "10%" : "82%", top: isObservatory ? "9%" : "30%", width: 36, height: 36 }}
+            />
+          )}
           {world === "beginning" && (
             <>
               <PixelShape rows={CLOUD_ROWS} palette={CLOUD_PALETTE} className={`uni-cloud absolute ${reduced ? "" : "uni-drift"}`} style={{ left: "6%", top: "14%", width: 112, height: 28 }} />
               <PixelShape rows={CLOUD_ROWS} palette={CLOUD_PALETTE} className={`uni-cloud absolute ${reduced ? "" : "uni-drift-slow"}`} style={{ left: "58%", top: "26%", width: 84, height: 22 }} />
             </>
           )}
-          {scene.petals &&
-            Array.from({ length: 6 }, (_, i) => (
-              <span key={i} className={`uni-petal absolute h-2 w-2 bg-[#F4B6C8]/85 ${reduced ? "" : "uni-fall"}`} style={{ left: `${8 + i * 15}%`, top: "-6%", animationDelay: `${i * 1.3}s`, animationDuration: `${8 + (i % 3)}s` }} />
-            ))}
+          <Weather kind={weather} reduced={reduced} />
         </div>
 
         {scene.constellation && (
@@ -236,6 +260,9 @@ export function WorldScene({ world, scene, found, reduced, onFind, onMoved, onLe
           </svg>
         )}
 
+        {SECRET_SPOTS.filter((sp) => sp.world === world && secrets.includes(sp.id)).map((sp) => (
+          <PixelShape key={sp.id} rows={STAR_ROWS} palette={STAR_PALETTE_FOUND} className={`pointer-events-none absolute ${reduced ? "" : "uni-twinkle"}`} style={{ left: `${sp.x}%`, top: `${sp.y}%`, width: 16, height: 16, transform: "translate(-50%, -50%)" }} />
+        ))}
         <div ref={nearRef} className="uni-layer pointer-events-none absolute inset-0" aria-hidden="true">
           {scene.blockers.map((b, i) => (
             <PixelShape key={i} rows={blockRows(b.kind)} palette={BLOCK_PALETTE} className="uni-blocker absolute" style={{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%` }} />
@@ -313,6 +340,9 @@ export function WorldScene({ world, scene, found, reduced, onFind, onMoved, onLe
     </div>
   );
 }
+
+const SUN_PALETTE = { C: "#FFD48A" };
+const MOON_PALETTE = { C: "#F3E6C8" };
 
 export function isNightHour(h: number = new Date().getHours()) {
   return h >= 18 || h < 6;
