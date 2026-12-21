@@ -3,7 +3,8 @@ import { ArrowLeft, Lock } from "lucide-react";
 import { sound } from "../sound";
 import { SKY_URLS } from "./sky";
 import { ACHIEVEMENT_DEFS, FINAL_EDITION, FINAL_LETTER_LABEL, FINAL_LINE, SCENES, WORLDS, worldById, type UniverseItem, type WorldDef, type WorldId } from "./data";
-import { achievements, foundIn, isFinalOpen, loadProgress, markFinalSeen, markFound, markMoved, markVisited, saveProgress, UNIVERSE_KEY, worldState, type UniverseProgress } from "./progress";
+import { achievements, foundIn, isFinalOpen, loadProgress, markFinalSeen, markFound, markMoved, markSecret, markVisited, nextObjective, saveProgress, UNIVERSE_KEY, worldState, type UniverseProgress } from "./progress";
+import { BOOK_PALETTE, BOOK_ROWS, PixelShape } from "./pixelArt";
 import { WorldScene, isNightHour } from "./WorldScene";
 import type { AppId } from "../types";
 
@@ -34,7 +35,8 @@ export function UniverseApp({ onBack, onOpenApp }: UniverseAppProps) {
   const progressRef = useRef(progress);
   const [view, setView] = useState<View>({ kind: "map" });
   const [section, setSection] = useState<Section>("map");
-  const [veil, setVeil] = useState<{ name: string; then: () => void } | null>(null);
+  /** `book` plays the book-opening animation, used on the way into the Library. */
+  const [veil, setVeil] = useState<{ name: string; then: () => void; book?: boolean } | null>(null);
   const [notice, setNotice] = useState("");
   const reduced = usePrefersReduced();
   const night = isNightHour();
@@ -52,7 +54,7 @@ export function UniverseApp({ onBack, onOpenApp }: UniverseAppProps) {
       const go = veil.then;
       setVeil(null);
       go();
-    }, reduced ? 150 : 850);
+    }, reduced ? 150 : veil.book ? 1300 : 850);
     return () => window.clearTimeout(t);
   }, [veil, reduced]);
 
@@ -72,7 +74,7 @@ export function UniverseApp({ onBack, onOpenApp }: UniverseAppProps) {
     commit(markVisited(progressRef.current, w.id));
     if (w.portal) {
       const app = w.portal;
-      setVeil({ name: w.name, then: () => onOpenApp(app) });
+      setVeil({ name: w.name, then: () => onOpenApp(app), book: w.id === "library" });
     } else {
       setVeil({ name: w.name, then: () => setView({ kind: "scene", world: w.id }) });
     }
@@ -80,6 +82,12 @@ export function UniverseApp({ onBack, onOpenApp }: UniverseAppProps) {
 
   const onFind = (item: UniverseItem): boolean => {
     const { progress: next, isNew } = markFound(progressRef.current, item.id);
+    if (isNew) commit(next);
+    return isNew;
+  };
+
+  const onSecret = (id: string): boolean => {
+    const { progress: next, isNew } = markSecret(progressRef.current, id);
     if (isNew) commit(next);
     return isNew;
   };
@@ -130,6 +138,8 @@ export function UniverseApp({ onBack, onOpenApp }: UniverseAppProps) {
           world={sceneWorld.id}
           scene={scene}
           found={progress.found}
+          secrets={progress.secrets}
+          onSecret={onSecret}
           reduced={reduced}
           onFind={onFind}
           onMoved={onMoved}
@@ -158,7 +168,10 @@ export function UniverseApp({ onBack, onOpenApp }: UniverseAppProps) {
       {veil && (
         <div className="uni-veil absolute inset-0 z-50 grid place-items-center bg-[#07050E]" role="status" aria-live="polite">
           <div className="text-center">
-            <p className="font-pixel text-[12px] tracking-widest text-[#F3E6C8]">ENTERING</p>
+            {veil.book && (
+              <PixelShape rows={BOOK_ROWS} palette={BOOK_PALETTE} className="uni-book mx-auto" style={{ width: 210, height: 112 }} />
+            )}
+            <p className="mt-4 font-pixel text-[12px] tracking-widest text-[#F3E6C8]">ENTERING</p>
             <p className="mt-3 px-6 font-vt text-[28px] leading-tight text-[#FFF8EC]">{veil.name}</p>
           </div>
         </div>
@@ -170,6 +183,7 @@ export function UniverseApp({ onBack, onOpenApp }: UniverseAppProps) {
 function MapView({ progress, onOpen, notice }: { progress: UniverseProgress; onOpen: (w: WorldDef) => void; notice: string }) {
   return (
     <div className="relative min-h-0 flex-1 overflow-hidden">
+      <p className="relative z-10 px-4 pt-1 text-center font-vt text-[17px] text-[#F3E6C8]" aria-live="polite">{nextObjective(progress)}</p>
       <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         {WORLDS.flatMap((w) =>
           w.needs.map((n) => {

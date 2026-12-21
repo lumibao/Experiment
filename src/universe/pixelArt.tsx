@@ -134,3 +134,28 @@ export function blockRows(kind: BlockKind): string[] {
 }
 
 export const BLOCK_PALETTE = { H: "#8A64B8", B: "#4B2E7A", D: "#2B1B4A" };
+
+/** A round pixel disc, used for the sun and the moon. */
+export function discRows(radius: number): string[] {
+  const size = radius * 2 + 1;
+  const rows: string[] = [];
+  for (let y = 0; y < size; y++) {
+    let row = "";
+    for (let x = 0; x < size; x++) row += Math.hypot(x - radius, y - radius) > radius + 0.2 ? "." : "C";
+    rows.push(row);
+  }
+  return rows;
+}
+
+/** An open book seen from the front: two pages, a spine, and a cover edge. */
+export const BOOK_ROWS = [
+  "CCCCCCCCCCCCCCCCC",
+  "CPPPPPPPCQQQQQQQC",
+  "CPPPPPPPCQQQQQQQC",
+  "CPPPPPPPCQQQQQQQC",
+  "CPPPPPPPCQQQQQQQC",
+  "CPPPPPPPCQQQQQQQC",
+  "CPPPPPPPCQQQQQQQC",
+  "CCCCCCCCCCCCCCCCC",
+];
+export const BOOK_PALETTE = { C: "#8A64B8", P: "#F3E6C8", Q: "#FFF8EC" };

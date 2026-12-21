@@ -29,7 +29,7 @@ export interface WorldDef {
 }
 
 export const WORLDS: WorldDef[] = [
-  { id: "beginning", no: "01", name: "The Beginning", mood: "where our story starts", tone: "dawn", scene: true, map: { x: 50, y: 84 }, needs: [] },
+  { id: "beginning", no: "01", name: "The Beginning", mood: "where our story starts", tone: "dawn", scene: true, map: { x: 50, y: 74 }, needs: [] },
   { id: "archive", no: "02", name: "The Memory Archive", mood: "pictures and small days", tone: "amber", scene: false, portal: "memories", map: { x: 18, y: 60 }, needs: ["beginning"] },
   { id: "garden", no: "03", name: "The Mystery Garden", mood: "flowers that keep secrets", tone: "garden", scene: false, portal: "mystery", map: { x: 82, y: 60 }, needs: ["beginning"] },
   { id: "observatory", no: "04", name: "The Celestial Observatory", mood: "stars that remember", tone: "space", scene: true, map: { x: 22, y: 28 }, needs: ["beginning"] },
@@ -41,7 +41,7 @@ export const WORLDS: WorldDef[] = [
     mood: "the last page",
     tone: "aurora",
     scene: false,
-    map: { x: 50, y: 10 },
+    map: { x: 50, y: 19 },
     needs: ["beginning", "observatory", "archive", "garden", "library"],
   },
 ];
@@ -86,6 +86,23 @@ export const STARS: UniverseItem[] = [
 ];
 
 export const ALL_ITEMS: UniverseItem[] = [...LIGHTS, ...STARS];
+
+/**
+ * A hidden spot. Standing near it reveals a glint, and it is kept in the journal's secrets,
+ * not among the nine memories, so the journal count stays the same. It has no text of its own.
+ */
+export interface SecretSpot {
+  id: string;
+  world: "beginning";
+  x: number;
+  y: number;
+  /** How close, in percent of the scene, before the glint is found. */
+  radius: number;
+}
+
+export const SECRET_SPOTS: SecretSpot[] = [
+  { id: "glint-by-the-hill", world: "beginning", x: 55, y: 15, radius: 6 },
+];
 
 export const FINAL_EDITION = "34 MONTHS — STILL YOU, ALWAYS YOU.";
 export const FINAL_LINE = scriptLine("f05");
@@ -132,5 +149,6 @@ export const ACHIEVEMENT_DEFS: Array<{ id: string; title: string; detail: string
   { id: "every-world", title: "Every world", detail: "Visit the four worlds before the last one." },
   { id: "kept", title: "Everything kept", detail: "Fill the journal with all nine memories." },
   { id: "last-page", title: "The last page", detail: "Reach the Final Destination." },
+  { id: "off-the-path", title: "Off the path", detail: "Find the glint hidden in The Beginning." },
 ];
 
