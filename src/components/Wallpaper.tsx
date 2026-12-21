@@ -41,6 +41,12 @@ export function Wallpaper({ dimmed = false }: { dimmed?: boolean }) {
         />
       ))}
 
+      {/* moonlight: a soft halo that breathes, behind the crescent */}
+      <span
+        aria-hidden="true"
+        className="wp-moonlight absolute right-[9%] top-[3%] h-[72px] w-[72px] rounded-full"
+        style={{ background: "radial-gradient(circle, rgba(246,238,220,0.35) 0%, rgba(246,238,220,0) 70%)" }}
+      />
       {/* crescent moon */}
       <span
         className="absolute right-[13%] top-[7%] h-11 w-11 rounded-full bg-[#F6EEDC]"
@@ -48,13 +54,29 @@ export function Wallpaper({ dimmed = false }: { dimmed?: boolean }) {
       />
       <span className="absolute right-[11%] top-[6%] h-11 w-11 rounded-full bg-[#33255B]" />
 
+      {/* two layers of clouds: each drifts at its own slow pace, so they do not move in step */}
       {CLOUDS.map(([x, y, w], i) => (
         <span
           key={`cloud-${i}`}
-          className="absolute rounded-[40%] bg-[#C6B3D8]/85 blur-[0.4px]"
-          style={{ left: `${x}%`, top: `${y}%`, width: w, height: w * 0.34 }}
+          className="wp-drift absolute rounded-[40%] bg-[#C6B3D8]/85"
+          style={{
+            left: `${x}%`,
+            top: `${y}%`,
+            width: w,
+            height: w * 0.34,
+            animationDuration: `${38 + i * 7}s`,
+            animationDelay: `${-i * 4}s`,
+            opacity: i % 2 === 0 ? 0.4 : 0.26,
+          }}
         />
       ))}
+
+      {/* one shooting star, rarely: it crosses once every 18 seconds, then waits */}
+      <span
+        aria-hidden="true"
+        className="wp-shooting absolute left-[12%] top-[12%] h-[1.5px] w-[54px] rounded-full"
+        style={{ background: "linear-gradient(90deg, rgba(243,234,240,0), #F3EAF0)", transform: "rotate(22deg)" }}
+      />
 
       {/* hills */}
       <div

@@ -1,7 +1,10 @@
 # Pocket Garden overhaul: audit, design direction, and staged plan
 
 Status: Stage 1 (audit) and Stage 2 (direction) are written here. Stage 4.1 (lock screen) is built and
-tested. The next stage is 4.3 (Mystery Garden), as agreed. Each later stage is built, tested, and reported separately.
+tested. Stage 4.2 (home screen) is partly done: the wallpaper has living layers (drifting clouds, moonlight,
+a rare shooting star). Not yet done in 4.2: icon artwork and new notification indicators. The existing
+hidden discoveries (loose star, held tulip, wallpaper tulips) were kept as they are. Stage 4.3 (Mystery
+Garden) has not started. Each stage is built, tested, and reported separately.
 
 ## 1. Audit (measured on branch arena/eacc52a5-experiment at 85415d3)
 
