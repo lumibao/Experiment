@@ -14,8 +14,32 @@ interface LockScreenProps {
   nowPlaying: NowPlayingSummary;
 }
 
+/**
+ * Lock screen motes. Fixed positions and timings, so the drift is the same every time and costs
+ * only transform and opacity. Reduced motion hides them.
+ */
+const MOTES = [
+  { x: 12, y: 78, d: 0, t: 12, dx: 18 }, { x: 26, y: 64, d: 2.4, t: 14, dx: -12 },
+  { x: 40, y: 86, d: 4.1, t: 11, dx: 10 }, { x: 58, y: 70, d: 1.2, t: 13, dx: -16 },
+  { x: 72, y: 82, d: 5.3, t: 15, dx: 14 }, { x: 86, y: 60, d: 3.0, t: 12, dx: -8 },
+  { x: 20, y: 40, d: 6.2, t: 16, dx: 9 }, { x: 80, y: 36, d: 0.4, t: 13, dx: -10 },
+];
+
 /** Keeps taps on buttons inside the lock screen from also unlocking the phone. */
 const isolate = (e: { stopPropagation: () => void }) => e.stopPropagation();
+
+/** The colon in the clock blinks slowly, in steps, so the time reads as alive without moving the digits. */
+function Clock({ text }: { text: string }) {
+  const at = text.indexOf(":");
+  if (at < 0) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, at)}
+      <span className="lock-colon">:</span>
+      {text.slice(at + 1)}
+    </>
+  );
+}
 
 function greetingForHour(hour: number): string {
   if (hour >= 22 || hour < 5) return TIME_GREETINGS.night;
@@ -62,7 +86,7 @@ export function LockScreen({ greeting, onUpdateGreeting, onUnlock, nowPlaying }:
 
   return (
     <div
-      className="relative flex min-h-0 flex-1 touch-none select-none flex-col items-center overflow-hidden px-5 pb-5 pt-9 text-center"
+      className="lock-root relative flex min-h-0 flex-1 touch-none select-none flex-col items-center overflow-hidden px-5 pb-5 pt-9 text-center"
       {...swipe}
       style={{
         transform: lift > 0 ? `translate3d(0, ${-lift * 0.35}px, 0)` : undefined,
@@ -70,17 +94,29 @@ export function LockScreen({ greeting, onUpdateGreeting, onUnlock, nowPlaying }:
         transition: lift > 0 ? "none" : "transform 320ms cubic-bezier(.2,.8,.2,1), opacity 320ms",
       }}
     >
-      <p className="font-vt text-[17px] capitalize tracking-wide text-[#D3C2EE]">{date}</p>
+      {/* Atmosphere: one soft light behind the clock, and a few motes. Both sit under the content. */}
+      <div aria-hidden="true" className="lock-glow pointer-events-none absolute inset-0" />
+      {MOTES.map((m, i) => (
+        <span
+          key={i}
+          aria-hidden="true"
+          className="lock-mote pointer-events-none absolute"
+          style={{ left: `${m.x}%`, top: `${m.y}%`, animationDelay: `${m.d}s`, animationDuration: `${m.t}s`, ["--x" as string]: `${m.dx}px` }}
+        />
+      ))}
+
+      {/* The wake-up sequence: date, clock, greeting, the personal line, notification, music, then the unlock hint. */}
+      <p className="lock-enter font-vt text-[17px] capitalize tracking-wide text-[#D3C2EE]" style={{ ["--d" as string]: "0ms" }}>{date}</p>
       <h1
-        className="mt-1 font-vt text-[68px] leading-none tabular-nums text-[#F6EEDC]"
-        style={{ textShadow: "0 0 22px rgba(198,179,216,0.7)" }}
+        className="lock-enter relative mt-1 font-vt text-[68px] leading-none tabular-nums text-[#F6EEDC]"
+        style={{ textShadow: "0 0 22px rgba(198,179,216,0.7)", ["--d" as string]: "120ms" }}
       >
-        {clock}
+        <Clock text={clock} />
       </h1>
-      <p className="mt-2 font-vt text-[17px] text-[#C6B3D8]">{greetingForHour(now.getHours())}</p>
+      <p className="lock-enter mt-2 font-vt text-[17px] text-[#C6B3D8]" style={{ ["--d" as string]: "260ms" }}>{greetingForHour(now.getHours())}</p>
 
       {/* Editable personal greeting */}
-      <div className="mt-5 w-full" onPointerDown={isolate} onPointerUp={isolate}>
+      <div className="lock-enter mt-5 w-full" style={{ ["--d" as string]: "320ms" }} onPointerDown={isolate} onPointerUp={isolate}>
         {editing ? (
           <form
             onSubmit={saveGreeting}
@@ -125,7 +161,7 @@ export function LockScreen({ greeting, onUpdateGreeting, onUnlock, nowPlaying }:
       </div>
 
       {/* Notification */}
-      <div className="mt-5 flex w-full max-w-[290px] items-center gap-2.5 rounded-2xl border border-white/15 bg-white/10 px-3 py-2 text-left backdrop-blur-md">
+      <div className="lock-enter mt-5 flex w-full max-w-[290px] items-center gap-2.5 rounded-2xl border border-white/15 bg-white/10 px-3 py-2 text-left backdrop-blur-md" style={{ ["--d" as string]: "440ms" }}>
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#2C1E4B]">
           <PixelLettersIcon size={18} />
         </span>
@@ -138,7 +174,8 @@ export function LockScreen({ greeting, onUpdateGreeting, onUnlock, nowPlaying }:
       {/* Now playing (controls stop propagation so they never unlock) */}
       {nowPlaying.title && (
         <div
-          className="mt-4 flex w-full max-w-[290px] items-center gap-2.5 rounded-2xl border border-[#E8B4CB]/25 bg-[#1B1231]/75 p-2.5 text-left backdrop-blur-md"
+          className="lock-enter mt-4 flex w-full max-w-[290px] items-center gap-2.5 rounded-2xl border border-[#E8B4CB]/25 bg-[#1B1231]/75 p-2.5 text-left backdrop-blur-md"
+          style={{ ["--d" as string]: "540ms" }}
           onPointerDown={isolate}
           onPointerUp={isolate}
         >
@@ -175,10 +212,15 @@ export function LockScreen({ greeting, onUpdateGreeting, onUnlock, nowPlaying }:
         onPointerDown={isolate}
         onPointerUp={isolate}
         aria-label="Unlock phone"
-        className="mt-auto flex flex-col items-center gap-1 pt-6 text-[#D3C2EE] transition active:scale-95"
+        className="lock-enter mt-auto flex flex-col items-center gap-1 pt-6 text-[#D3C2EE] transition active:scale-95"
+        style={{ ["--d" as string]: "660ms" }}
       >
         <ChevronUp size={22} className="anim-swipe-hint text-[#E8B4CB]" />
-        <span className="font-vt text-[17px] tracking-wide">swipe up or tap to open</span>
+        <span className="font-vt text-[17px] tracking-wide" style={{ textShadow: "0 1px 6px rgba(13,8,23,0.95), 0 0 2px rgba(13,8,23,0.9)" }}>swipe up or tap to open</span>
+        {/* The track fills as the finger travels, so the swipe has a visible, honest progress. */}
+        <span aria-hidden="true" className="lock-track mt-1 block h-[4px] w-24 overflow-hidden bg-white/15">
+          <span className="lock-fill block h-full w-full bg-[#E8B4CB]" style={{ transform: `scaleX(${Math.min(1, lift / 96)})` }} />
+        </span>
       </button>
     </div>
   );

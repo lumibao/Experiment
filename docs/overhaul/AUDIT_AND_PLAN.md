@@ -1,7 +1,7 @@
 # Pocket Garden overhaul: audit, design direction, and staged plan
 
-Status: Stage 1 (audit) and Stage 2 (direction) are written here. No overhaul code has been
-changed for this brief yet. Each later stage will be built, tested, and reported separately.
+Status: Stage 1 (audit) and Stage 2 (direction) are written here. Stage 4.1 (lock screen) is built and
+tested. The next stage is 4.3 (Mystery Garden), as agreed. Each later stage is built, tested, and reported separately.
 
 ## 1. Audit (measured on branch arena/eacc52a5-experiment at 85415d3)
 
