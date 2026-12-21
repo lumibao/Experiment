@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Lock } from "lucide-react";
 import { sound } from "../sound";
+import { SKY_URLS } from "./sky";
 import { ACHIEVEMENT_DEFS, FINAL_EDITION, FINAL_LETTER_LABEL, FINAL_LINE, SCENES, WORLDS, worldById, type UniverseItem, type WorldDef, type WorldId } from "./data";
 import { achievements, foundIn, isFinalOpen, loadProgress, markFinalSeen, markFound, markMoved, markVisited, saveProgress, UNIVERSE_KEY, worldState, type UniverseProgress } from "./progress";
 import { WorldScene, isNightHour } from "./WorldScene";
@@ -103,13 +104,13 @@ export function UniverseApp({ onBack, onOpenApp }: UniverseAppProps) {
   const scene = sceneWorld && sceneWorld.scene ? SCENES[sceneWorld.id as "beginning" | "observatory"] : null;
 
   return (
-    <div className={`uni-root relative flex h-full min-h-0 flex-col overflow-hidden text-[#F6EEDC] ${night ? "uni-tone-night" : "uni-tone-day"}`}>
+    <div className="uni-root uni-sky relative flex h-full min-h-0 flex-col overflow-hidden text-[#F6EEDC]" style={{ backgroundImage: `url("${night ? SKY_URLS.space : SKY_URLS.dawn}")` }}>
       {view.kind !== "scene" && (
         <header className="flex items-center justify-between px-4 pb-2 pt-3">
           <button type="button" onClick={back} aria-label={view.kind === "map" && section === "map" ? "Back to Home Screen" : "Back"} className="flex items-center gap-1 rounded px-1 font-vt text-[17px] text-[#D3C2EE] transition active:scale-95">
             <ArrowLeft size={17} /> {view.kind === "map" && section === "map" ? "Home" : "Back"}
           </button>
-          <h1 className="font-pixel text-[10px] tracking-wide text-[#F3E6C8]">OUR LITTLE UNIVERSE</h1>
+          <h1 className="font-pixel text-[12px] tracking-wide text-[#F3E6C8]">OUR LITTLE UNIVERSE</h1>
           <span className="w-12" />
         </header>
       )}
@@ -157,7 +158,7 @@ export function UniverseApp({ onBack, onOpenApp }: UniverseAppProps) {
       {veil && (
         <div className="uni-veil absolute inset-0 z-50 grid place-items-center bg-[#07050E]" role="status" aria-live="polite">
           <div className="text-center">
-            <p className="font-pixel text-[9px] tracking-widest text-[#F3E6C8]">ENTERING</p>
+            <p className="font-pixel text-[12px] tracking-widest text-[#F3E6C8]">ENTERING</p>
             <p className="mt-3 px-6 font-vt text-[28px] leading-tight text-[#FFF8EC]">{veil.name}</p>
           </div>
         </div>
@@ -193,7 +194,7 @@ function MapView({ progress, onOpen, notice }: { progress: UniverseProgress; onO
             className="absolute flex w-[104px] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1.5 transition active:scale-95"
             style={{ left: `${w.map.x}%`, top: `${w.map.y}%` }}
           >
-            <span className={`grid h-12 w-12 place-items-center rounded-full border-2 font-vt text-[18px] ${state.open ? "border-[#F3E6C8] bg-[#8A64B8] text-white shadow-[0_0_16px_rgba(243,230,200,0.35)]" : "border-[#C9A8F0]/30 bg-[#14101E]/80 text-[#C9A8F0]/60"}`}>
+            <span className={`uni-frame grid h-12 w-12 place-items-center font-vt text-[18px] ${state.open ? "bg-[#8A64B8] text-white" : "bg-[#14101E]/85 text-[#C9A8F0]/70"}`}>
               {state.open ? w.no : <Lock size={16} />}
             </span>
             <span className={`text-center font-vt text-[15px] leading-tight ${state.open ? "text-[#FFF8EC]" : "text-[#C9A8F0]/70"}`}>{w.name}</span>
@@ -201,7 +202,7 @@ function MapView({ progress, onOpen, notice }: { progress: UniverseProgress; onO
           </button>
         );
       })}
-      <div className="absolute inset-x-3 bottom-3 rounded-[16px] border border-white/10 bg-[#14101E]/85 p-3 text-[14px] leading-snug" role="status" aria-live="polite">
+      <div className="uni-frame absolute inset-x-3 bottom-3 bg-[#14101E] p-3 text-[15px] leading-snug" role="status" aria-live="polite">
         {notice || `Found ${progress.found.length} of 9 memories. Open a world to explore it.`}
       </div>
     </div>
@@ -222,7 +223,7 @@ function JournalView({ progress }: { progress: UniverseProgress }) {
           <h2 className="pb-2 font-vt text-[20px] text-[#F3E6C8]">{g.title}</h2>
           <ul className="space-y-2">
             {foundIn(progress, g.world).map(({ item, found }) => (
-              <li key={item.id} className={`rounded-[14px] border p-3 ${found ? "border-[#C9A8F0]/35 bg-white/[0.05]" : "border-dashed border-white/15"}`}>
+              <li key={item.id} className={`border-2 p-3 ${found ? "border-[#C9A8F0]/35 bg-white/[0.05]" : "border-dashed border-white/15"}`}>
                 <p className="font-vt text-[15px] text-[#C9A8F0]">{item.title}</p>
                 {found ? <p className="mt-1 font-hand text-[19px] leading-snug">{item.text}</p> : <p className="mt-1 text-[14px] text-[#D3C2EE]/70">Not found yet.</p>}
               </li>
@@ -242,8 +243,8 @@ function AchievementsView({ progress }: { progress: UniverseProgress }) {
       <p className="pb-3 font-vt text-[17px] text-[#D3C2EE]">{done} of {ACHIEVEMENT_DEFS.length} earned.</p>
       <ul className="space-y-2">
         {list.map((a) => (
-          <li key={a.id} className={`flex items-start gap-3 rounded-[14px] border p-3 ${a.done ? "border-[#F3E6C8]/40 bg-white/[0.06]" : "border-white/10 opacity-70"}`}>
-            <span aria-hidden="true" className={`mt-1 grid h-5 w-5 shrink-0 place-items-center rounded-full border ${a.done ? "border-[#F3E6C8] bg-[#F3E6C8] text-[#14101E]" : "border-[#C9A8F0]/50"}`}>{a.done ? "✓" : ""}</span>
+          <li key={a.id} className={`flex items-start gap-3 border-2 p-3 ${a.done ? "border-[#F3E6C8]/40 bg-white/[0.06]" : "border-white/10 opacity-70"}`}>
+            <span aria-hidden="true" className={`mt-1 grid h-5 w-5 shrink-0 place-items-center border-2 ${a.done ? "border-[#F3E6C8] bg-[#F3E6C8] text-[#14101E]" : "border-[#C9A8F0]/50"}`}>{a.done ? "✓" : ""}</span>
             <span className="min-w-0">
               <span className="block font-vt text-[17px] text-[#FFF8EC]">{a.title}</span>
               <span className="block text-[14px] leading-snug text-[#D3C2EE]">{a.detail}</span>
@@ -268,18 +269,18 @@ function FinalWorld({ progress, reduced, onSeen, onLetter, onBack }: { progress:
         <Lock size={22} className="text-[#C9A8F0]" />
         <p className="font-vt text-[22px]">{w.name}</p>
         <p className="text-[15px] leading-snug text-[#D3C2EE]">{worldState("final", progress).reason}</p>
-        <button type="button" onClick={onBack} className="rounded-full bg-white/10 px-4 py-2 font-vt text-[16px]">Back to the map</button>
+        <button type="button" onClick={onBack} className="uni-frame bg-[#2B1B4A] px-4 py-2 font-vt text-[17px]">Back to the map</button>
       </div>
     );
   }
   const stage = (delay: number) => (reduced ? undefined : { animationDelay: `${delay}ms` });
   return (
-    <div className="uni-final relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-6 text-center">
-      <p className={`uni-reveal font-pixel text-[9px] tracking-[0.25em] text-[#F3E6C8]`} style={stage(200)}>THE LAST PAGE</p>
+    <div className="uni-sky relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-6 text-center" style={{ backgroundImage: `url("${SKY_URLS.aurora}")` }}>
+      <p className="uni-reveal font-pixel text-[12px] tracking-[0.2em] text-[#F3E6C8]" style={stage(200)}>THE LAST PAGE</p>
       <p className="uni-reveal mt-6 font-vt text-[26px] leading-tight text-[#FFF8EC]" style={stage(900)}>{FINAL_EDITION}</p>
       <p className="uni-reveal mt-6 font-hand text-[24px] leading-snug text-[#F3E6C8]" style={stage(1800)}>{FINAL_LINE}</p>
       <p className="uni-reveal mt-4 text-[14px] text-[#D3C2EE]" style={stage(2600)}>You found {progress.found.length} of 9 memories.</p>
-      <button type="button" onClick={onLetter} className="uni-reveal mt-8 rounded-full bg-[#8A64B8] px-6 py-2.5 font-vt text-[18px] text-white shadow-[0_0_18px_rgba(243,230,200,0.35)] transition active:scale-95" style={stage(3300)}>
+      <button type="button" onClick={onLetter} className="uni-reveal uni-frame mt-8 bg-[#8A64B8] px-6 py-2.5 font-vt text-[19px] text-white transition active:scale-95" style={stage(3300)}>
         {FINAL_LETTER_LABEL}
       </button>
       <button type="button" onClick={onBack} className="uni-reveal mt-3 font-vt text-[16px] text-[#D3C2EE] underline-offset-4 hover:underline" style={stage(3600)}>
