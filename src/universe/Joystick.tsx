@@ -1,12 +1,19 @@
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useRef, type PointerEvent as ReactPointerEvent } from "react";
 import type { Vec } from "./movement";
 
-/** Touch-first virtual joystick. Reports a direction in the -1..1 range; the scene does the rest. */
+/*
+ * Touch-first virtual joystick, drawn as a square pixel frame. The knob moves by writing
+ * its transform directly, so dragging does not re-render React on every pointer move.
+ */
 export function Joystick({ onChange, size = 112 }: { onChange: (v: Vec) => void; size?: number }) {
   const baseRef = useRef<HTMLDivElement>(null);
+  const knobRef = useRef<HTMLSpanElement>(null);
   const pointerRef = useRef<number | null>(null);
-  const [knob, setKnob] = useState<Vec>({ x: 0, y: 0 });
   const travel = size * 0.36;
+
+  const place = (x: number, y: number) => {
+    if (knobRef.current) knobRef.current.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`;
+  };
 
   const read = (e: ReactPointerEvent) => {
     const base = baseRef.current;
@@ -19,13 +26,13 @@ export function Joystick({ onChange, size = 112 }: { onChange: (v: Vec) => void;
       dx = (dx / m) * travel;
       dy = (dy / m) * travel;
     }
-    setKnob({ x: dx, y: dy });
+    place(dx, dy);
     onChange({ x: dx / travel, y: dy / travel });
   };
 
   const release = () => {
     pointerRef.current = null;
-    setKnob({ x: 0, y: 0 });
+    place(0, 0);
     onChange({ x: 0, y: 0 });
   };
 
@@ -47,13 +54,14 @@ export function Joystick({ onChange, size = 112 }: { onChange: (v: Vec) => void;
       }}
       onPointerCancel={release}
       onLostPointerCapture={release}
-      className="relative shrink-0 touch-none select-none rounded-full border-2 border-[#C9A8F0]/35 bg-[#1A1230]/70 shadow-[inset_0_0_18px_rgba(201,168,240,0.18)]"
+      className="uni-frame relative shrink-0 touch-none select-none bg-[#1A1230]/80"
       style={{ width: size, height: size }}
     >
       <span
+        ref={knobRef}
         aria-hidden="true"
-        className="pointer-events-none absolute grid place-items-center rounded-full border-2 border-[#F3E6C8]/70 bg-gradient-to-br from-[#8A64B8] to-[#4B2E7A] shadow-[0_0_14px_rgba(243,230,200,0.35)]"
-        style={{ width: size * 0.42, height: size * 0.42, left: "50%", top: "50%", transform: `translate(calc(-50% + ${knob.x}px), calc(-50% + ${knob.y}px))` }}
+        className="uni-knob pointer-events-none absolute block"
+        style={{ width: size * 0.36, height: size * 0.36, left: "50%", top: "50%", transform: "translate(-50%, -50%)" }}
       />
     </div>
   );
